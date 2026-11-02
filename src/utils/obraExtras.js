@@ -208,12 +208,13 @@ export function saldoObraComExtras(obra, valorRecebidoPagamentos = 0, valorInici
   const recebidoPagamentos = roundMoney(Number(valorRecebidoPagamentos) || 0);
 
   if (obraUsaSaldoSeparadoDeExtra(obra)) {
+    const valorRecebido = roundMoney(recebidoPagamentos + extras.recebido);
     return {
       extras,
       valorOriginal,
       valorAtualizado,
-      valorRecebido: roundMoney(recebidoPagamentos + extras.recebido),
-      valorRestante: roundMoney(Math.max(0, valorOriginal - recebidoPagamentos) + extras.aCobrar),
+      valorRecebido,
+      valorRestante: roundMoney(Math.max(0, valorAtualizado - valorRecebido)),
     };
   }
 
@@ -252,11 +253,10 @@ export function applyObraExtrasToPosicao(posicao = {}, obra) {
 
   if (obraUsaSaldoSeparadoDeExtra(obra)) {
     const valorRecebido = roundMoney((posicao.valorRecebido || 0) + extras.recebido);
-    const restanteBase = posicao.valorRestante;
     const valorRestante =
-      restanteBase == null && extras.aCobrar <= 0.004
-        ? restanteBase
-        : roundMoney((restanteBase || 0) + extras.aCobrar);
+      posicao.valorRestante == null && extras.total <= 0.004
+        ? posicao.valorRestante
+        : roundMoney(Math.max(0, valorAtualizado - valorRecebido));
 
     return {
       ...posicao,

@@ -24,7 +24,7 @@ import {
 } from './obraSpecial';
 import { getGastoEmpresaValor } from './gastoEmpresaCalculations';
 import { getGastoCustoEmpresa, getGastoValorAssinado } from './gastoDocumentoTipo';
-import { getObraExtras, getExtraStatusLabel, summarizeObraExtras } from './obraExtras';
+import { getObraExtras, summarizeObraExtras } from './obraExtras';
 import { roundMoney } from './ivaCalculations';
 import { calcDiariaValorPagavel } from './funcionarioTipo';
 import {
@@ -702,9 +702,7 @@ function buildHistorico(data = {}) {
       events.push({
         id: extra.id,
         tipo: recebido ? 'Recebimento de cliente' : 'Obra',
-        descricao: recebido
-          ? `Extra recebido — ${extra.descricao}`
-          : `Extra (${getExtraStatusLabel(extra.status)}) — ${extra.descricao}`,
+        descricao: recebido ? `Extra recebido — ${extra.descricao}` : `Extra — ${extra.descricao}`,
         data: extra.data || extra.recebidoAt || extra.cobradoAt || extra.createdAt,
         valor: extra.valor,
       });
@@ -832,8 +830,6 @@ export function calcResumoFinanceiroObra(obra, totalRecebido, totalGasto) {
     totalRecebido: recebido,
     totalGasto: gasto,
     saldoFinanceiro: roundMoney(recebido - gasto),
-    aindaAReceber: parceria
-      ? roundMoney(Math.max(0, valorContratado - recebidoPagamentos) + extras.aCobrar)
-      : roundMoney(Math.max(0, valorAtualizado - recebidoPagamentos)),
+    aindaAReceber: roundMoney(Math.max(0, valorAtualizado - recebido)),
   };
 }

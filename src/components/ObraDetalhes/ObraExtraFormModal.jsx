@@ -2,25 +2,13 @@ import { useEffect, useState } from 'react';
 import Modal from '../Modal/Modal';
 import Button from '../Button/Button';
 import { FormGroup, Input, Textarea, FormActions } from '../Form/Form';
-import {
-  EXTRA_STATUS,
-  EXTRA_STATUS_LABELS,
-  EXTRA_STATUS_OPTIONS,
-  createObraExtra,
-  getExtraDate,
-  normalizeExtraStatus,
-  validateObraExtraForm,
-} from '../../utils/obraExtras';
+import { createObraExtra, getExtraDate, validateObraExtraForm } from '../../utils/obraExtras';
 import { getTodayISO } from '../../utils/formatters';
-import { HELP } from '../../utils/helpTexts';
-import HelpTip from '../HelpTip/HelpTip';
-import ivaStyles from '../GastoForm/GastoForm.module.css';
 
 const EMPTY_FORM = {
   descricao: '',
   valor: '',
   data: '',
-  status: EXTRA_STATUS.A_COBRAR,
   observacao: '',
 };
 
@@ -29,7 +17,6 @@ export default function ObraExtraFormModal({
   onClose,
   mode = 'create',
   extra = null,
-  showStatus = false,
   onSubmit,
 }) {
   const [form, setForm] = useState(EMPTY_FORM);
@@ -46,7 +33,6 @@ export default function ObraExtraFormModal({
             descricao: extra.descricao || '',
             valor: extra.valor != null ? String(extra.valor) : '',
             data: getExtraDate(extra) || getTodayISO(),
-            status: normalizeExtraStatus(extra.status),
             observacao: extra.observacao || '',
           }
         : { ...EMPTY_FORM, data: getTodayISO() }
@@ -74,7 +60,6 @@ export default function ObraExtraFormModal({
           descricao: form.descricao,
           valor: form.valor,
           data: form.data,
-          ...(showStatus ? { status: form.status } : {}),
           observacao: form.observacao,
           createdAt: isEdit ? extra.createdAt : undefined,
         },
@@ -101,20 +86,26 @@ export default function ObraExtraFormModal({
     >
       <form id="obra-extra-form" onSubmit={handleSubmit}>
         <p style={{ margin: '0 0 1rem', color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>
-          {showStatus
-            ? 'Serviço adicional desta obra. Não cria uma obra nova. O valor original da obra não é alterado.'
-            : 'Acréscimo ao valor desta mesma obra. Não cria uma obra nova nem uma cobrança separada. O valor original não é alterado.'}
+          O valor do extra soma ao total da obra. Os pagamentos do cliente abatem esse total.
         </p>
-        <FormGroup label="Nome/descrição do serviço" required error={errors.descricao}>
+        <FormGroup label="O que foi adicionado" required error={errors.descricao}>
           <Input
             name="descricao"
             value={form.descricao}
             onChange={handleChange}
             error={errors.descricao}
-            placeholder="Ex.: Manutenção, reparação, pintura adicional"
+            placeholder="Ex.: Pintura do teto da cozinha"
           />
         </FormGroup>
-        <FormGroup label="Valor cobrado (€)" required error={errors.valor}>
+        <FormGroup label="Motivo / detalhes" hint="Porque foi adicionado, onde, o que inclui">
+          <Textarea
+            name="observacao"
+            value={form.observacao}
+            onChange={handleChange}
+            placeholder="Ex.: Cliente pediu depois do orçamento; 2 demãos, inclui reparação de fissuras"
+          />
+        </FormGroup>
+        <FormGroup label="Valor (€)" required error={errors.valor}>
           <Input
             name="valor"
             type="number"
@@ -133,36 +124,6 @@ export default function ObraExtraFormModal({
             value={form.data}
             onChange={handleChange}
             error={errors.data}
-          />
-        </FormGroup>
-        {showStatus ? (
-        <section className={ivaStyles.ivaSection} aria-labelledby="extra-status-title">
-          <h3 id="extra-status-title" className={ivaStyles.ivaTitle}>
-            Status
-          </h3>
-          <div className={ivaStyles.radioGroup} role="radiogroup" aria-label="Status do extra">
-            {EXTRA_STATUS_OPTIONS.map((status) => (
-              <label key={status} className={ivaStyles.radioOption}>
-                <input
-                  type="radio"
-                  name="status"
-                  value={status}
-                  checked={form.status === status}
-                  onChange={handleChange}
-                />
-                {EXTRA_STATUS_LABELS[status]}
-                <HelpTip text={HELP.extras[status] || HELP.extras.status} />
-              </label>
-            ))}
-          </div>
-        </section>
-        ) : null}
-        <FormGroup label="Observação" hint="Opcional">
-          <Textarea
-            name="observacao"
-            value={form.observacao}
-            onChange={handleChange}
-            placeholder="Notas para o cliente ou internas"
           />
         </FormGroup>
       </form>

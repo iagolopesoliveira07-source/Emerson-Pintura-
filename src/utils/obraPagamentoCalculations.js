@@ -7,10 +7,6 @@ import {
 import { applyObraExtrasToResumo } from './obraExtras';
 import { asRecordList } from './safeCollections';
 
-function obraMantemSaldoAntigoDeExtra(obra) {
-  return obra?.tipoObra === 'parceria' || obra?.partnership?.enabled === true;
-}
-
 export function isObraPagamentoRecebido(pagamento) {
   if (!pagamento || pagamento.tipo !== 'Recebimento de cliente') return false;
   return getValorRecebidoPagamento(pagamento) > 0.001;
@@ -45,7 +41,7 @@ export function getParcelaDisplayLabel(pagamento, index, totalRecebidos, obraFul
 export function enrichObraPagamentosForDisplay(obra, pagamentos = []) {
   const recebidos = getObraPagamentosRecebidos(obra.id, pagamentos);
   const base = calcObraRecebimentoResumo(obra, pagamentos);
-  const resumo = obraMantemSaldoAntigoDeExtra(obra) ? base : applyObraExtrasToResumo(obra, base);
+  const resumo = applyObraExtrasToResumo(obra, base);
 
   return recebidos.map((pagamento, index) => ({
     pagamento,
@@ -61,9 +57,7 @@ export function validateObraPaymentAmount(obra, pagamentos, amount) {
   }
 
   const base = calcObraRecebimentoResumo(obra, pagamentos);
-  const saldoRestante = obraMantemSaldoAntigoDeExtra(obra)
-    ? base.valorRestante
-    : applyObraExtrasToResumo(obra, base).valorRestante;
+  const saldoRestante = applyObraExtrasToResumo(obra, base).valorRestante;
   const exceedsRemaining = amount - saldoRestante > 0.001;
 
   if (exceedsRemaining) {
@@ -82,9 +76,9 @@ export function buildObraPaymentRecord(obra, amount, details, pagamentos = []) {
   const recebidos = getObraPagamentosRecebidos(obra.id, pagamentos);
   const parcelaNumero = recebidos.length + 1;
   const resumo = calcObraRecebimentoResumo(obra, pagamentos);
-  const saldo = obraMantemSaldoAntigoDeExtra(obra) ? null : applyObraExtrasToResumo(obra, resumo);
-  const newTotalRecebido = (saldo ? saldo.valorRecebido : resumo.valorRecebido) + amount;
-  const contratado = saldo ? saldo.valorAtualizado || 0 : obra.valorContratado || 0;
+  const saldo = applyObraExtrasToResumo(obra, resumo);
+  const newTotalRecebido = saldo.valorRecebido + amount;
+  const contratado = saldo.valorAtualizado || 0;
   const obraFullyPaid = contratado > 0 && newTotalRecebido >= contratado - 0.001;
   const parcelaTotal = obraFullyPaid ? parcelaNumero : null;
   const parcelaLabel = obraFullyPaid

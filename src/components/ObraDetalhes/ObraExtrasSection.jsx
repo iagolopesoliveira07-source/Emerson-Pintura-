@@ -1,27 +1,21 @@
 import { useMemo, useState } from 'react';
-import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import Button from '../Button/Button';
-import Badge from '../Badge/Badge';
 import Table from '../Table/Table';
 import ConfirmDialog from '../ConfirmDialog/ConfirmDialog';
 import ObraExtraFormModal from './ObraExtraFormModal';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { posicaoFinanceiraObra } from '../../utils/relatorioExecutivo';
 import {
-  EXTRA_STATUS,
   buildObraExtrasDisplay,
   getExtraDate,
-  getExtraStatusLabel,
-  getExtraStatusVariant,
   getObraExtras,
-  isExtraRecebido,
   removeObraExtra,
-  setObraExtraStatus,
   upsertObraExtra,
 } from '../../utils/obraExtras';
 import { HELP } from '../../utils/helpTexts';
-import { isPrepaidCreditObra, isPartnershipObra } from '../../utils/obraSpecial';
+import { isPrepaidCreditObra } from '../../utils/obraSpecial';
 import HelpTip, { HelpLabel } from '../HelpTip/HelpTip';
 import shared from '../../pages/shared.module.css';
 import styles from './ObraExtrasSection.module.css';
@@ -43,7 +37,6 @@ export default function ObraExtrasSection({ obra, onSuccess }) {
   }, [obra, pagamentos, gastos, diarias, gastosEmpresa]);
   const display = useMemo(() => buildObraExtrasDisplay(obra, posicao), [obra, posicao]);
   const prepaid = isPrepaidCreditObra(obra);
-  const parceria = isPartnershipObra(obra);
   const extras = useMemo(
     () =>
       [...getObraExtras(obra)].sort((a, b) => {
@@ -77,60 +70,39 @@ export default function ObraExtrasSection({ obra, onSuccess }) {
     setSelected(null);
   };
 
-  const handleStatus = (extra, status, message) => {
-    persist(setObraExtraStatus(obra, extra.id, status), message);
-  };
-
   const columns = [
     {
       key: 'descricao',
-      label: 'Serviço adicional',
-      render: (row) => (
-        <div>
-          <strong>{row.descricao}</strong>
-          {row.observacao ? <div className={styles.observacao}>{row.observacao}</div> : null}
-        </div>
-      ),
+      label: 'O que foi adicionado',
+      render: (row) => <strong>{row.descricao}</strong>,
     },
     {
-      key: 'valor',
-      label: 'Valor cobrado',
-      align: 'right',
-      render: (row) => formatCurrency(row.valor),
+      key: 'observacao',
+      label: 'Motivo / detalhes',
+      render: (row) =>
+        row.observacao ? (
+          <span className={styles.observacao}>{row.observacao}</span>
+        ) : (
+          <span className={styles.semMotivo}>—</span>
+        ),
     },
     {
       key: 'data',
       label: 'Data',
       render: (row) => formatDate(getExtraDate(row)),
     },
-    ...(parceria
-      ? [
-          {
-            key: 'status',
-            label: 'Status',
-            help: HELP.extras.status,
-            render: (row) => (
-              <Badge variant={getExtraStatusVariant(row.status)}>{getExtraStatusLabel(row.status)}</Badge>
-            ),
-          },
-        ]
-      : []),
+    {
+      key: 'valor',
+      label: 'Valor',
+      align: 'right',
+      render: (row) => formatCurrency(row.valor),
+    },
     {
       key: 'acoes',
       label: 'Ações',
       align: 'right',
       render: (row) => (
         <div className={shared.tableActions}>
-          {parceria && !isExtraRecebido(row) ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={Check}
-              onClick={() => handleStatus(row, EXTRA_STATUS.RECEBIDO, 'Extra marcado como recebido.')}
-            >
-              Recebido
-            </Button>
-          ) : null}
           <Button
             variant="secondary"
             size="sm"
@@ -200,7 +172,7 @@ export default function ObraExtrasSection({ obra, onSuccess }) {
         {prepaid ? null : (
         <div className={styles.resumoItem}>
           <HelpLabel className={styles.resumoLabel} text={HELP.obra.aReceber}>
-            {parceria ? 'A receber' : 'Falta receber'}
+            Falta receber
           </HelpLabel>
           <span className={`${styles.resumoValue} ${styles.saldoDestaque}`}>
             {display.aReceber == null ? '—' : formatCurrency(display.aReceber)}
@@ -209,24 +181,9 @@ export default function ObraExtrasSection({ obra, onSuccess }) {
         )}
       </div>
 
-      {extras.length > 0 ? (
-        <ul className={styles.extrasList}>
-          {extras.map((row) => (
-            <li key={row.id}>
-              <span>
-                {row.descricao}
-                {row.observacao ? ` — ${row.observacao}` : ''}
-              </span>
-              <strong>{formatCurrency(row.valor)}</strong>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
       <p className={styles.hint}>
-        {parceria
-          ? 'Cada extra é um serviço desta obra e soma ao valor total. «A cobrar» entra em a receber; «Recebido» passa para recebido, sem duplicar o valor. O valor original da obra não muda.'
-          : 'O extra é um acréscimo ao valor desta mesma obra. O valor atualizado é o total real. Os pagamentos abatem esse total. Não é uma segunda obra nem uma cobrança separada.'}
+        Cada extra soma ao valor total da obra. Os pagamentos do cliente abatem esse total — não é preciso
+        marcar cada extra como recebido.
       </p>
 
       <div className={styles.desktopTable}>
@@ -251,30 +208,15 @@ export default function ObraExtrasSection({ obra, onSuccess }) {
               </div>
               <div className={styles.extraCardGrid}>
                 <div>
-                  <span>Valor cobrado</span>
+                  <span>Valor</span>
                   <strong>{formatCurrency(row.valor)}</strong>
                 </div>
                 <div>
                   <span>Data</span>
                   <strong>{formatDate(getExtraDate(row))}</strong>
                 </div>
-                {parceria ? (
-                <div>
-                  <span>Status</span>
-                  <Badge variant={getExtraStatusVariant(row.status)}>{getExtraStatusLabel(row.status)}</Badge>
-                </div>
-                ) : null}
               </div>
               <div className={shared.tableActions}>
-                {parceria && !isExtraRecebido(row) ? (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => handleStatus(row, EXTRA_STATUS.RECEBIDO, 'Extra marcado como recebido.')}
-                  >
-                    Recebido
-                  </Button>
-                ) : null}
                 <Button
                   variant="secondary"
                   size="sm"
@@ -307,7 +249,6 @@ export default function ObraExtrasSection({ obra, onSuccess }) {
         isOpen={createOpen}
         onClose={() => setCreateOpen(false)}
         mode="create"
-        showStatus={parceria}
         onSubmit={handleCreate}
       />
       <ObraExtraFormModal
@@ -318,7 +259,6 @@ export default function ObraExtrasSection({ obra, onSuccess }) {
         }}
         mode="edit"
         extra={selected}
-        showStatus={parceria}
         onSubmit={handleEdit}
       />
       <ConfirmDialog

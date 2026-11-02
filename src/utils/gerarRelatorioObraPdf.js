@@ -25,7 +25,6 @@ import {
   summarizeGastosPorPagador,
 } from './obraPartnership';
 import {
-  getExtraStatusLabel,
   getObraExtras,
 } from './obraExtras';
 import {
@@ -304,7 +303,6 @@ export function buildRelatorioObra({
         descricao: extra.descricao || 'Serviço adicional',
         valor: extra.valor || 0,
         data: extra.data || '',
-        status: getExtraStatusLabel(extra.status),
         observacao: extra.observacao || '',
       })),
     },
@@ -484,11 +482,10 @@ function renderObraPdf(doc, modelo, logo, autoTable, { prepaid = false } = {}) {
     ui.sectionTitle('Extras / serviços adicionais da obra');
     ui.table(
       [
-        { header: 'Serviço', dataKey: 'descricao' },
-        { header: 'Valor', dataKey: 'valor' },
+        { header: 'O que foi adicionado', dataKey: 'descricao' },
+        { header: 'Motivo / detalhes', dataKey: 'observacao' },
         { header: 'Data', dataKey: 'data' },
-        { header: 'Status', dataKey: 'status' },
-        { header: 'Observação', dataKey: 'observacao' },
+        { header: 'Valor', dataKey: 'valor' },
       ],
       modelo.extras.lista.map((row) => ({
         ...row,
@@ -500,12 +497,11 @@ function renderObraPdf(doc, modelo, logo, autoTable, { prepaid = false } = {}) {
         fontSize: 6.7,
         columnStyles: {
           descricao: { cellWidth: 48 },
-          status: { cellWidth: 24 },
         },
       }
     );
     ui.note(
-      `Valor original ${money(modelo.valorOriginal || modelo.valorObra)} + extras ${money(modelo.extras.total || 0)} = valor atualizado ${money(modelo.valorAtualizado || modelo.valorObra)}. Extra a cobrar entra em a receber; extra recebido entra em recebido.`
+      `Valor original ${money(modelo.valorOriginal || modelo.valorObra)} + extras ${money(modelo.extras.total || 0)} = valor atualizado ${money(modelo.valorAtualizado || modelo.valorObra)}. Os pagamentos abatem o valor atualizado.`
     );
   }
 

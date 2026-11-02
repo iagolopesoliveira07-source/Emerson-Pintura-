@@ -10,10 +10,6 @@ import { applyObraExtrasToResumo } from '../../utils/obraExtras';
 import { validateObraPaymentAmount } from '../../utils/obraPagamentoCalculations';
 import styles from './ObraPagamentosSection.module.css';
 
-function obraMantemSaldoAntigo(obra) {
-  return obra?.tipoObra === 'parceria' || obra?.partnership?.enabled === true;
-}
-
 export default function ObraPagamentoFormModal({
   isOpen,
   onClose,
@@ -45,7 +41,7 @@ export default function ObraPagamentoFormModal({
         observacao: pagamento.observacao || '',
       });
     } else {
-      const saldoInicial = obraMantemSaldoAntigo(obra) ? resumoBase?.valorRestante : resumo?.valorRestante;
+      const saldoInicial = resumo?.valorRestante;
       setForm({
         valor: saldoInicial ? String(saldoInicial) : '',
         data: getTodayISO(),
@@ -54,7 +50,7 @@ export default function ObraPagamentoFormModal({
       });
     }
     setErrors({});
-  }, [isOpen, mode, pagamento, obra, resumoBase?.valorRestante, resumo?.valorRestante]);
+  }, [isOpen, mode, pagamento, obra, resumo?.valorRestante]);
 
   if (!obra) return null;
 
@@ -145,7 +141,7 @@ export default function ObraPagamentoFormModal({
                 </strong>
               </div>
             </div>
-            {resumo.extras?.total > 0.004 && !obraMantemSaldoAntigo(obra) ? (
+            {resumo.extras?.total > 0.004 ? (
               <p style={{ margin: '0.75rem 0 0', fontSize: '0.8125rem', color: 'var(--color-text-muted)' }}>
                 Os extras já estão no valor atualizado desta obra. Este pagamento abate esse total.
               </p>

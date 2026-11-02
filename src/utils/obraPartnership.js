@@ -1016,7 +1016,7 @@ function emptyObraEmpresaFinanceiro(obra) {
   const aReceberTotal = isPrepaidCreditObra(obra)
     ? 0
     : participacao.isPartnership
-      ? roundMoney(valorOriginal + (extras.aCobrar || extras.cobrado || 0))
+      ? roundMoney(Math.max(0, valorTotalObra - (extras.recebido || 0)))
       : valorTotalObra;
   const recebidoTotal = participacao.isPartnership ? extras.recebido || 0 : 0;
   return {
@@ -1078,9 +1078,7 @@ function buildObraEmpresaFinanceiro(
     : recebidoPagamentos;
   const aReceberTotal = isPrepaidCreditObra(obra)
     ? 0
-    : participacao.isPartnership
-      ? roundMoney(Math.max(0, valorOriginal - recebidoPagamentos) + (extras.aCobrar || extras.cobrado || 0))
-      : roundMoney(Math.max(0, valorTotalObra - recebidoPagamentos));
+    : roundMoney(Math.max(0, valorTotalObra - recebidoTotal));
 
   const custos = calcObraCustosAcumulados(obra?.id, { gastos, diarias, gastosEmpresa, funcionarios });
   const custosDetalhe = calcGastosEmersonObra(obra, { gastos, diarias, gastosEmpresa, funcionarios });
