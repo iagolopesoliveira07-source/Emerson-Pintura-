@@ -15,7 +15,7 @@ import {
   formToDiariaPayload,
   buildDiariaUpdate,
 } from '../../utils/diariaForm';
-import { diariaPertenceAObra, formatDiariaObrasLabel } from '../../utils/diariaObraAlocacao';
+import { diariaPertenceAObra, formatDiariaObrasLabel, isDiariaOff } from '../../utils/diariaObraAlocacao';
 import { formatCurrency, formatDate, formatDateOrNotInformed } from '../../utils/formatters';
 import { calcDiariaTotal } from '../../utils/calculations';
 import { isParceiroFuncionario, isDiariaDeParceiro, calcDiariaValorPagavel } from '../../utils/funcionarioTipo';
@@ -112,6 +112,9 @@ export default function Diarias() {
   };
 
   const renderEstadoDiaria = (diaria) => {
+    if (isDiariaOff(diaria)) {
+      return <Badge variant="default">Não foi</Badge>;
+    }
     if (isDiariaDeParceiro(diaria, funcionarios)) {
       return <Badge variant="info">Controlo</Badge>;
     }
@@ -157,12 +160,17 @@ export default function Diarias() {
       return isDiariaDeParceiro(r, funcionarios) ? `${nome} (Parceiro)` : nome;
     } },
     { key: 'obra', label: 'Obra', render: (r) => getObraLabel(r) },
-    { key: 'quantidade', label: 'Qtd.' },
+    {
+      key: 'quantidade',
+      label: 'Qtd.',
+      render: (r) => (isDiariaOff(r) ? <Badge variant="danger">OFF</Badge> : r.quantidade),
+    },
     {
       key: 'valorDiaria',
       label: 'Valor/dia',
       align: 'right',
       render: (r) => {
+        if (isDiariaOff(r)) return '—';
         if (isDiariaDeParceiro(r, funcionarios)) {
           const salvo = Number(r.valorDiaria);
           return Number.isFinite(salvo) && salvo > 0 ? formatCurrency(salvo) : '—';
@@ -170,7 +178,7 @@ export default function Diarias() {
         return formatCurrency(r.valorDiaria);
       },
     },
-    { key: 'total', label: 'Diária', align: 'right', render: (r) => isDiariaDeParceiro(r, funcionarios) ? 'Controlo' : formatCurrency(calcDiariaValorPagavel(r, funcionarios)) },
+    { key: 'total', label: 'Diária', align: 'right', render: (r) => isDiariaOff(r) ? '—' : isDiariaDeParceiro(r, funcionarios) ? 'Controlo' : formatCurrency(calcDiariaValorPagavel(r, funcionarios)) },
     {
       key: 'observacao',
       label: 'Observação',

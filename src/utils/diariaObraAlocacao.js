@@ -28,6 +28,11 @@ function shapeAlocacao(item) {
   };
 }
 
+/** Dia em que o funcionário não foi: fica registado, sem valor nem quantidade. */
+export function isDiariaOff(diaria) {
+  return diaria?.off === true;
+}
+
 export function isDiariaMultiObra(diaria) {
   if (!Array.isArray(diaria?.obrasDoDia)) return false;
   const obras = diaria.obrasDoDia.map(shapeAlocacao).filter((item) => item?.obraId);

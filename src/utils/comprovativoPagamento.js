@@ -2,6 +2,7 @@ import { calcDiariaTotal } from './calculations';
 import { getDiariaObservacaoText } from './diariaObservacaoCalculations';
 import { getWeekPeriod } from './pagamentoPeriodCalculations';
 import { formatCurrency } from './formatters';
+import { isDiariaOff } from './diariaObraAlocacao';
 
 const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
@@ -88,7 +89,33 @@ export function snapshotDiariaLinha(diaria) {
     valorDiaria: Number(diaria.valorDiaria) || 0,
     total: calcDiariaTotal(diaria),
     observacao: observacao || '',
+    ...(isDiariaOff(diaria) ? { off: true } : {}),
   };
+}
+
+/** Dias OFF do funcionário nas semanas das diárias pagas (ou no período do pagamento, se não houver diárias). */
+export function getDiasOffDoFechamento(diarias = [], funcionarioId, diariasPagas = [], periodoFallback = null) {
+  let inicio = '';
+  let fim = '';
+  diariasPagas.forEach((item) => {
+    if (!item?.data) return;
+    const semana = getWeekPeriod(item.data);
+    if (!inicio || semana.inicio < inicio) inicio = semana.inicio;
+    if (!fim || semana.fim > fim) fim = semana.fim;
+  });
+  if (!inicio && periodoFallback?.inicio && periodoFallback?.fim) {
+    inicio = periodoFallback.inicio;
+    fim = periodoFallback.fim;
+  }
+  if (!inicio || !fim) return [];
+  return (diarias || []).filter(
+    (item) =>
+      isDiariaOff(item) &&
+      String(item.funcionarioId) === String(funcionarioId) &&
+      item.data &&
+      item.data >= inicio &&
+      item.data <= fim
+  );
 }
 
 function groupDiariasPorSemana(linhas = []) {
@@ -251,8 +278,11 @@ export function buildComprovativoSnapshot({
   preview,
   dataPagamento,
   empresaNome = 'Emerson Pinturas',
+  diasOff = [],
 }) {
-  const diarias = (preview.diariasSelecionadas || preview.diariasPendentes || []).map(snapshotDiariaLinha);
+  const pagas = preview.diariasSelecionadas || preview.diariasPendentes || [];
+  const idsPagas = new Set(pagas.map((item) => item.id));
+  const diarias = [...pagas, ...diasOff.filter((item) => !idsPagas.has(item.id))].map(snapshotDiariaLinha);
   const periodo = periodoDasDiarias(diarias);
   const ajustes = buildAjustesComprovativo(preview);
   return {
@@ -585,8 +615,9 @@ export function ajusteLabel(item) {
 
 export function formatDiariaLinha(diaria) {
   const data = diaria?.data ? formatDataComprovativo(diaria.data) : '';
-  const valor = formatCurrency(diaria?.total);
   const obs = String(diaria?.observacao || '').trim();
+  if (diaria?.off) return [data, obs || 'OFF'].filter(Boolean).join(' — ');
+  const valor = formatCurrency(diaria?.total);
   return [data, valor, obs].filter(Boolean).join(' — ');
 }
 
@@ -765,7 +796,7 @@ function renderComprovativoPrintHtml(comprovativo) {
               const obs = String(diaria?.observacao || '').trim();
               return `<tr>
                 <td>${escapeHtml(diaria?.data ? formatDataComprovativo(diaria.data) : '')}</td>
-                <td class="num">${escapeHtml(formatCurrency(diaria?.total))}</td>
+                <td class="num">${escapeHtml(diaria?.off ? 'OFF' : formatCurrency(diaria?.total))}</td>
                 ${temObs ? `<td>${escapeHtml(obs)}</td>` : ''}
               </tr>`;
             })

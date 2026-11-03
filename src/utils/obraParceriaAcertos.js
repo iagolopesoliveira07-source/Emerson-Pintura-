@@ -5,7 +5,7 @@ import { getGastoValorAssinado } from './gastoDocumentoTipo';
 import { getGastoEmpresaValor } from './gastoEmpresaCalculations';
 import { GASTO_CATEGORIAS_DIARIA_LEGACY } from './gastoDiariaIntegration';
 import { getGastoHistoricoDescricao } from './gastoDisplay';
-import { filterDiariasDaObra, getDiariaQuantidadeNaObra } from './diariaObraAlocacao';
+import { filterDiariasDaObra, getDiariaQuantidadeNaObra, isDiariaOff } from './diariaObraAlocacao';
 import { findFuncionarioById, normalizePessoaNome, primeiroNomePessoa } from './funcionarioTipo';
 import { getObraRecebimentos, getObraRepasses } from './obraCustos';
 import { buildObraPaymentRecord } from './obraPagamentoCalculations';
@@ -1199,6 +1199,7 @@ export function listarPendentesAcertoParceria(
     .filter(
       (item) =>
         item &&
+        !isDiariaOff(item) &&
         pode(usado.diariaIds, movimentoChave(item, 'diaria')) &&
         !lancamentoJaFechadoHistorico(obra, item)
     )

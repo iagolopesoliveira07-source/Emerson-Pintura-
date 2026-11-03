@@ -4,6 +4,7 @@ import DiariaObservacaoCell from './DiariaObservacaoCell';
 import { Pencil } from 'lucide-react';
 import { formatCurrency, formatDateOrNotInformed } from '../../utils/formatters';
 import { calcDiariaTotal } from '../../utils/calculations';
+import { isDiariaOff } from '../../utils/diariaObraAlocacao';
 import shared from '../../pages/shared.module.css';
 
 function sortDiariasByDate(diarias = []) {
@@ -26,7 +27,7 @@ export default function DiariasConferenciaTable({
       key: 'total',
       label: 'Diária',
       align: 'right',
-      render: (r) => formatCurrency(calcDiariaTotal(r)),
+      render: (r) => (isDiariaOff(r) ? 'OFF' : formatCurrency(calcDiariaTotal(r))),
     },
     {
       key: 'observacao',

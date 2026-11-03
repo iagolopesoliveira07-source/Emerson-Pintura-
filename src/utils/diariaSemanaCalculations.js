@@ -3,6 +3,7 @@ import { getWeekPeriod } from './pagamentoPeriodCalculations';
 import { formatDate } from './formatters';
 import { getDiariaObservacaoText } from './diariaObservacaoCalculations';
 import { isDiariaPendente } from './fechamentoPagamentoCalculations';
+import { isDiariaOff } from './diariaObraAlocacao';
 
 export const SEMANA_STATUS = {
   PAGO: 'Pago',
@@ -18,7 +19,8 @@ export function getDiariaSemanaKey(diaria) {
   return `${period.inicio}_${period.fim}`;
 }
 
-export function getSemanaResumo(diarias = [], fechamentosPagamento = []) {
+export function getSemanaResumo(todasDiarias = [], fechamentosPagamento = []) {
+  const diarias = todasDiarias.filter((diaria) => !isDiariaOff(diaria));
   const quantidade = diarias.length;
   const total = diarias.reduce((sum, diaria) => sum + calcDiariaTotal(diaria), 0);
 

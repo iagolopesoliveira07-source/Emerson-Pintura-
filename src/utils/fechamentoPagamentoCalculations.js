@@ -26,6 +26,7 @@ import {
   isAcertoAcertado,
 } from './acertoCalculations';
 import { acertoJaRepresentadoEmDescontos } from './descontoAdiantamentoView';
+import { isDiariaOff } from './diariaObraAlocacao';
 
 export const TIPO_PAGAMENTO = {
   SEMANAL: 'Semanal',
@@ -130,7 +131,7 @@ function buildDiariaFechamentoIndex(fechamentosPagamento = []) {
 }
 
 export function isDiariaPendente(diaria, fechamentosPagamento = []) {
-  if (!diaria) return false;
+  if (!diaria || isDiariaOff(diaria)) return false;
   if (diaria.fechamentoPagamentoId) return false;
   if (diaria.statusPagamento === DIARIA_STATUS.PAGA) return false;
 

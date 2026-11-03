@@ -2,15 +2,22 @@ import { validateRequired, validateNumber, validateDate, validateForm } from './
 import {
   DIARIA_FRACAO,
   isDiariaMultiObra,
+  isDiariaOff,
   getDiariaAlocacoes,
 } from './diariaObraAlocacao';
 
 export const DIARIA_SEM_OBRA_LABEL = 'Serviço geral';
 
+export const DIARIA_PRESENCA = {
+  TRABALHOU: 'trabalhou',
+  OFF: 'off',
+};
+
 /** Valor inicial só de uma diária nova de parceiro. Não altera registos já gravados. */
 export const PARCEIRO_DIARIA_INICIAL = 130;
 
 export const EMPTY_DIARIA_FORM = {
+  presenca: DIARIA_PRESENCA.TRABALHOU,
   funcionarioId: '',
   obraId: '',
   intervencaoId: '',
@@ -42,13 +49,16 @@ export function diariaToForm(diaria) {
   const primeira = alocacoes[0] || {};
   const segunda = alocacoes[1] || {};
 
+  const off = isDiariaOff(diaria);
+
   return {
+    presenca: off ? DIARIA_PRESENCA.OFF : DIARIA_PRESENCA.TRABALHOU,
     funcionarioId: diaria.funcionarioId || '',
     obraId: diaria.obraId || '',
     intervencaoId: diaria.intervencaoId || '',
     data: diaria.data || '',
-    quantidade: diaria.quantidade != null ? String(diaria.quantidade) : '1',
-    valorDiaria: diaria.valorDiaria != null ? String(diaria.valorDiaria) : '',
+    quantidade: !off && diaria.quantidade != null ? String(diaria.quantidade) : '1',
+    valorDiaria: !off && diaria.valorDiaria != null ? String(diaria.valorDiaria) : '',
     observacao: diaria.observacao || '',
     multiObra: multi ? 'sim' : 'nao',
     obraId1: primeira.obraId || diaria.obraId || '',
@@ -61,12 +71,28 @@ export function diariaToForm(diaria) {
 }
 
 export function formToDiariaPayload(form, existingDiaria = null) {
+  if (form.presenca === DIARIA_PRESENCA.OFF) {
+    return {
+      funcionarioId: form.funcionarioId,
+      data: form.data?.trim() || null,
+      quantidade: 0,
+      valorDiaria: 0,
+      off: true,
+      observacao: String(form.observacao || '').trim(),
+      ajustes: existingDiaria?.ajustes || [],
+      obraId: form.obraId || null,
+      intervencaoId: null,
+      obrasDoDia: [],
+    };
+  }
+
   const multi = form.multiObra === 'sim';
   const payload = {
     funcionarioId: form.funcionarioId,
     data: form.data?.trim() || null,
     quantidade: multi ? 1 : parseFloat(form.quantidade),
     valorDiaria: parseFloat(form.valorDiaria),
+    off: false,
     observacao: String(form.observacao || '').trim(),
     ajustes: existingDiaria?.ajustes || [],
   };
@@ -99,6 +125,13 @@ export function formToDiariaPayload(form, existingDiaria = null) {
 }
 
 export function validateDiariaForm(form) {
+  if (form.presenca === DIARIA_PRESENCA.OFF) {
+    return validateForm({
+      funcionarioId: validateRequired(form.funcionarioId, 'Funcionário'),
+      data: validateRequired(form.data, 'Data') || validateDate(form.data, 'Data'),
+    });
+  }
+
   const multi = form.multiObra === 'sim';
   const errors = validateForm({
     funcionarioId: validateRequired(form.funcionarioId, 'Funcionário'),
@@ -132,6 +165,7 @@ export function buildDiariaUpdate(diaria, form, options = {}) {
 }
 
 export function calcFormDiariaTotal(form) {
+  if (form.presenca === DIARIA_PRESENCA.OFF) return 0;
   const quantidade = form.multiObra === 'sim' ? 1 : parseFloat(form.quantidade) || 0;
   return quantidade * (parseFloat(form.valorDiaria) || 0);
 }

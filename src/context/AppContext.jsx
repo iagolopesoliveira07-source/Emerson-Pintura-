@@ -43,7 +43,7 @@ import {
 } from '../utils/fechamentoPagamentoCalculations';
 import { desfazerLancamentoDesconto } from '../utils/commitmentCalculations';
 import { getReferenciaMesAno } from '../utils/semanaMesCalculations';
-import { buildComprovativoSnapshot } from '../utils/comprovativoPagamento';
+import { buildComprovativoSnapshot, getDiasOffDoFechamento } from '../utils/comprovativoPagamento';
 import {
   applyHotelDommeRemoval,
   collectHotelDommeRemovalPlan,
@@ -1091,6 +1091,12 @@ export function AppProvider({ children }) {
         preview,
         dataPagamento: data,
         empresaNome: state.configuracoes?.nomeEmpresa || 'Emerson Pinturas',
+        diasOff: getDiasOffDoFechamento(
+          state.diarias,
+          payload.funcionarioId,
+          preview.diariasSelecionadas || preview.diariasPendentes || [],
+          paymentPeriod
+        ),
       });
 
       const diariasDoPagamento = preview.diariasSelecionadas || preview.diariasPendentes || [];

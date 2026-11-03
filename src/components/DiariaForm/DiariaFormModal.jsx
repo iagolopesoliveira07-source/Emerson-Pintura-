@@ -15,6 +15,7 @@ import {
   isDiariaFormDirty,
   calcFormDiariaTotal,
   PARCEIRO_DIARIA_INICIAL,
+  DIARIA_PRESENCA,
 } from '../../utils/diariaForm';
 import ivaStyles from '../GastoForm/GastoForm.module.css';
 import styles from './DiariaForm.module.css';
@@ -38,7 +39,8 @@ export default function DiariaFormModal({
   const isEdit = mode === 'edit';
   const title = isEdit ? 'Editar diária' : 'Registar diária';
   const submitLabel = isEdit ? 'Salvar alterações' : 'Guardar';
-  const multi = form.multiObra === 'sim';
+  const off = form.presenca === DIARIA_PRESENCA.OFF;
+  const multi = !off && form.multiObra === 'sim';
 
   useEffect(() => {
     if (!isOpen) return;
@@ -88,6 +90,16 @@ export default function DiariaFormModal({
     const { name, value } = e.target;
     setForm((prev) => {
       const next = { ...prev, [name]: value };
+      if (name === 'presenca' && value === DIARIA_PRESENCA.OFF) {
+        next.multiObra = 'nao';
+        next.obraId = prev.obraId || prev.obraId1 || fixedObraId || '';
+      }
+      if (name === 'presenca' && value === DIARIA_PRESENCA.TRABALHOU && !prev.valorDiaria) {
+        const func = funcionarios.find((f) => f.id === prev.funcionarioId);
+        if (func) {
+          next.valorDiaria = String(isParceiroFuncionario(func) ? PARCEIRO_DIARIA_INICIAL : func.valorDiaria ?? '');
+        }
+      }
       if (name === 'obraId' && value !== prev.obraId) next.intervencaoId = '';
       if (name === 'obraId1' && value !== prev.obraId1) next.intervencaoId1 = '';
       if (name === 'obraId2' && value !== prev.obraId2) next.intervencaoId2 = '';
@@ -181,6 +193,54 @@ export default function DiariaFormModal({
           )}
         </FormRow>
 
+        <section className={ivaStyles.ivaSection} aria-labelledby="diaria-presenca-title">
+          <h3 id="diaria-presenca-title" className={ivaStyles.ivaTitle}>
+            Presença neste dia
+          </h3>
+          <div className={ivaStyles.radioGroup} role="radiogroup" aria-label="Presença neste dia">
+            <label className={ivaStyles.radioOption}>
+              <input
+                type="radio"
+                name="presenca"
+                value={DIARIA_PRESENCA.TRABALHOU}
+                checked={!off}
+                onChange={handleChange}
+              />
+              Trabalhou
+            </label>
+            <label className={ivaStyles.radioOption}>
+              <input
+                type="radio"
+                name="presenca"
+                value={DIARIA_PRESENCA.OFF}
+                checked={off}
+                onChange={handleChange}
+              />
+              OFF (não foi)
+            </label>
+          </div>
+        </section>
+
+        {off ? (
+          <>
+            <p className={styles.multiHint}>
+              Fica registado que não foi trabalhar neste dia. Não conta como diária nem entra em pagamentos ou
+              custos.
+            </p>
+            <FormGroup label="Data" required error={errors.data}>
+              <Input name="data" type="date" value={form.data} onChange={handleChange} error={errors.data} />
+            </FormGroup>
+            <FormGroup label="Motivo (opcional)">
+              <Textarea
+                name="observacao"
+                value={form.observacao}
+                onChange={handleChange}
+                placeholder="Ex.: Doente, consulta médica, chuva, assunto pessoal"
+              />
+            </FormGroup>
+          </>
+        ) : (
+        <>
         <section className={ivaStyles.ivaSection} aria-labelledby="diaria-multi-title">
           <h3 id="diaria-multi-title" className={ivaStyles.ivaTitle}>
             Trabalhou em mais de uma obra neste dia?
@@ -327,6 +387,8 @@ export default function DiariaFormModal({
         <FormGroup label="Observação" help={HELP.diaria.observacao}>
           <Textarea name="observacao" value={form.observacao} onChange={handleChange} />
         </FormGroup>
+        </>
+        )}
       </form>
     </Modal>
   );

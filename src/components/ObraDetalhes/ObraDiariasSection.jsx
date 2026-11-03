@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import Button from '../Button/Button';
+import Badge from '../Badge/Badge';
 import Table from '../Table/Table';
 import DiariaFormModal from '../DiariaForm/DiariaFormModal';
 import ParceriaDiariaControleModal from './ParceriaDiariaControleModal';
@@ -20,6 +21,7 @@ import {
   getDiariaQuantidadeNaObra,
   formatDiariaQuantidade,
   isDiariaMultiObra,
+  isDiariaOff,
   formatDiariaObrasLabel,
 } from '../../utils/diariaObraAlocacao';
 import shared from '../../pages/shared.module.css';
@@ -90,7 +92,8 @@ export default function ObraDiariasSection({
   const haMaisDiarias = semanaRecente.length < obraDiarias.length;
   const diariasVisiveis = mostrarTodas || !haMaisDiarias ? obraDiarias : semanaRecente;
 
-  const editarControleParceria = (diaria) => parceria && !isDiariaDeParceiro(diaria, funcionarios);
+  const editarControleParceria = (diaria) =>
+    parceria && !isDiariaOff(diaria) && !isDiariaDeParceiro(diaria, funcionarios);
 
   const handleCreate = (form) => {
     const func = funcionarios.find((f) => f.id === form.funcionarioId);
@@ -137,7 +140,12 @@ export default function ObraDiariasSection({
         ? `${getFuncionarioById(r.funcionarioId).nome}${isDiariaDeParceiro(r, funcionarios) ? ' (Parceiro)' : ''}`
         : '—',
     },
-    { key: 'quantidade', label: 'Qtd.', render: (r) => formatDiariaQuantidade(getDiariaQuantidadeNaObra(r, obra.id)) },
+    {
+      key: 'quantidade',
+      label: 'Qtd.',
+      render: (r) =>
+        isDiariaOff(r) ? <Badge variant="danger">OFF</Badge> : formatDiariaQuantidade(getDiariaQuantidadeNaObra(r, obra.id)),
+    },
     {
       key: 'observacao',
       label: 'Observação',
@@ -146,6 +154,7 @@ export default function ObraDiariasSection({
           ? formatDiariaObrasLabel(r, (id) => obras.find((item) => item.id === id)?.nome)
           : '';
         const nota = r.observacao?.trim() || '';
+        if (isDiariaOff(r)) return nota ? `Não foi — ${nota}` : 'Não foi';
         if (extra && nota) return `${extra}. ${nota}`;
         return extra || nota || '—';
       },
@@ -155,6 +164,7 @@ export default function ObraDiariasSection({
       label: 'Valor/dia',
       align: 'right',
       render: (r) => {
+        if (isDiariaOff(r)) return '—';
         if (isDiariaDeParceiro(r, funcionarios)) {
           const salvo = Number(r.valorDiaria);
           return Number.isFinite(salvo) && salvo > 0 ? formatCurrency(salvo) : '—';
@@ -173,6 +183,7 @@ export default function ObraDiariasSection({
       label: 'Total',
       align: 'right',
       render: (r) => {
+        if (isDiariaOff(r)) return '—';
         if (isDiariaDeParceiro(r, funcionarios)) return 'Controlo';
         if (parceria) return formatCurrency(getDiariaCustoInternoParceria(r, obra.id, funcionarios));
         return formatCurrency(getDiariaCustoNaObra(r, obra.id, funcionarios));

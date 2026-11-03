@@ -4,6 +4,7 @@ import {
   getFrequenciaPagamento,
 } from './pagamentoPeriodCalculations';
 import { isParceiroFuncionario } from './funcionarioTipo';
+import { isDiariaOff } from './diariaObraAlocacao';
 
 function dateInPeriod(dateStr, period) {
   if (!dateStr || !period?.inicio || !period?.fim) return false;
@@ -21,6 +22,7 @@ export function filterDiariasByPaymentPeriod(diarias, period) {
 /** Texto visível da observação (campo actual ou legado em ajustes[]), sem alterar dados. */
 export function getDiariaObservacaoText(diaria) {
   const direct = diaria?.observacao?.trim();
+  if (isDiariaOff(diaria)) return direct ? `OFF — ${direct}` : 'OFF';
   if (direct) return direct;
 
   const legacyText = (diaria?.ajustes || [])

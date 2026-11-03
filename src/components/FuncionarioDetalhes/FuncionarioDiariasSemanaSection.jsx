@@ -9,6 +9,7 @@ import {
   isDiariaPendente,
 } from '../../utils/fechamentoPagamentoCalculations';
 import { groupDiariasBySemana, SEMANA_STATUS } from '../../utils/diariaSemanaCalculations';
+import { isDiariaOff } from '../../utils/diariaObraAlocacao';
 import { CheckCircle, Pencil } from 'lucide-react';
 import styles from './FuncionarioDiariasSemanaSection.module.css';
 
@@ -57,6 +58,7 @@ export default function FuncionarioDiariasSemanaSection({
 
             <ul className={styles.diariaList}>
               {semana.diarias.map((diaria) => {
+                const off = isDiariaOff(diaria);
                 const pendente = isDiariaPendente(diaria, fechamentosPagamento);
                 const dataPagamento = getDiariaDataPagamento(diaria, fechamentosPagamento);
                 return (
@@ -65,12 +67,20 @@ export default function FuncionarioDiariasSemanaSection({
                       {diaria.data ? formatDate(diaria.data) : '—'}
                     </span>
                     <span className={styles.diariaValor}>
-                      {modoParceiro ? '—' : formatCurrency(calcDiariaTotal(diaria))}
+                      {off ? (
+                        <Badge variant="danger">OFF</Badge>
+                      ) : modoParceiro ? (
+                        '—'
+                      ) : (
+                        formatCurrency(calcDiariaTotal(diaria))
+                      )}
                     </span>
                     <span className={styles.diariaObs}>
                       <DiariaObservacaoCell diaria={diaria} />
                     </span>
-                    {modoParceiro ? null : pendente ? (
+                    {modoParceiro ? null : off ? (
+                      <Badge variant="default">Não foi</Badge>
+                    ) : pendente ? (
                       <Badge variant="warning">Pendente</Badge>
                     ) : (
                       <Badge variant="success">
