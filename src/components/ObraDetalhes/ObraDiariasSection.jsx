@@ -19,6 +19,7 @@ import {
   getDiariaCustoNaObra,
   getDiariaIntervencaoNaObra,
   getDiariaQuantidadeNaObra,
+  getDiariaHorasNaObra,
   formatDiariaQuantidade,
   isDiariaMultiObra,
   isDiariaOff,
@@ -143,8 +144,12 @@ export default function ObraDiariasSection({
     {
       key: 'quantidade',
       label: 'Qtd.',
-      render: (r) =>
-        isDiariaOff(r) ? <Badge variant="danger">OFF</Badge> : formatDiariaQuantidade(getDiariaQuantidadeNaObra(r, obra.id)),
+      render: (r) => {
+        if (isDiariaOff(r)) return <Badge variant="danger">OFF</Badge>;
+        const horas = getDiariaHorasNaObra(r, obra.id);
+        if (horas > 0) return `${formatDiariaQuantidade(horas)} h`;
+        return formatDiariaQuantidade(getDiariaQuantidadeNaObra(r, obra.id));
+      },
     },
     {
       key: 'observacao',

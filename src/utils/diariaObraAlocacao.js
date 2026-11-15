@@ -21,11 +21,26 @@ function shapeAlocacao(item) {
   const obraId = item.obraId || null;
   const quantidade = toQuantidade(item.quantidade);
   if (!obraId && quantidade <= 0) return null;
+  const horas = toQuantidade(item.horas);
   return {
     obraId,
     quantidade,
     intervencaoId: item.intervencaoId || null,
+    ...(horas > 0 ? { horas, valorHora: toQuantidade(item.valorHora) } : {}),
   };
+}
+
+/** Valor das horas numa obra (só para dividir o custo da diária entre obras). */
+export function getValorHorasAlocacao(alocacao) {
+  const horas = toQuantidade(alocacao?.horas);
+  if (horas <= 0) return 0;
+  return roundMoney(horas * toQuantidade(alocacao?.valorHora));
+}
+
+export function getDiariaHorasNaObra(diaria, obraId) {
+  if (!obraId) return 0;
+  const alocacao = getDiariaAlocacoes(diaria).find((item) => item.obraId === obraId);
+  return alocacao?.horas || 0;
 }
 
 /** Dia em que o funcionário não foi: fica registado, sem valor nem quantidade. */
@@ -99,12 +114,44 @@ export function getDiariaCustoAlocado(diaria, quantidadeAlocada, funcionarios = 
   return roundMoney(pagavel * (quantidadeAlocada / totalFracao));
 }
 
+/**
+ * Custo de cada obra do dia. Uma parte em horas fica com horas × valor/hora;
+ * o resto da diária divide-se pelas outras obras. A soma nunca passa do valor da diária.
+ */
+export function getDiariaCustosPorAlocacao(diaria, funcionarios = []) {
+  const alocacoes = getDiariaAlocacoes(diaria);
+  const pagavel = diariaPagavel(diaria, funcionarios);
+  let restante = pagavel;
+  const fixos = alocacoes.map((item) => {
+    if (!(item.horas > 0)) return null;
+    const valor = roundMoney(Math.min(getValorHorasAlocacao(item), Math.max(0, restante)));
+    restante = roundMoney(restante - valor);
+    return valor;
+  });
+  const totalFracao = alocacoes.reduce((sum, item, index) => (fixos[index] == null ? sum + item.quantidade : sum), 0);
+  return alocacoes.map((item, index) => {
+    if (fixos[index] != null) return { ...item, custo: fixos[index] };
+    if (restante <= 0 || totalFracao <= 0 || item.quantidade <= 0) return { ...item, custo: 0 };
+    return { ...item, custo: roundMoney(restante * (item.quantidade / totalFracao)) };
+  });
+}
+
 export function getDiariaCustoNaObra(diaria, obraId, funcionarios = []) {
-  return getDiariaCustoAlocado(diaria, getDiariaQuantidadeNaObra(diaria, obraId), funcionarios);
+  if (!obraId) return 0;
+  return roundMoney(
+    getDiariaCustosPorAlocacao(diaria, funcionarios)
+      .filter((item) => item.obraId === obraId)
+      .reduce((sum, item) => sum + item.custo, 0)
+  );
 }
 
 export function getDiariaCustoNaIntervencao(diaria, intervencaoId, funcionarios = []) {
-  return getDiariaCustoAlocado(diaria, getDiariaQuantidadeNaIntervencao(diaria, intervencaoId), funcionarios);
+  if (!intervencaoId) return 0;
+  return roundMoney(
+    getDiariaCustosPorAlocacao(diaria, funcionarios)
+      .filter((item) => item.intervencaoId === intervencaoId)
+      .reduce((sum, item) => sum + item.custo, 0)
+  );
 }
 
 export function formatDiariaQuantidade(quantidade) {
@@ -134,7 +181,9 @@ export function formatDiariaObrasLabel(diaria, resolveObraNome) {
     return nome(alocacoes[0].obraId);
   }
   return alocacoes
-    .map((item) => `${nome(item.obraId)} — ${formatDiariaQuantidadeLabel(item.quantidade)}`)
+    .map((item) =>
+      `${nome(item.obraId)} — ${item.horas > 0 ? `${formatDiariaQuantidade(item.horas)} h` : formatDiariaQuantidadeLabel(item.quantidade)}`
+    )
     .join('; ');
 }
 

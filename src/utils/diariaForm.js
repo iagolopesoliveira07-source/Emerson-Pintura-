@@ -30,9 +30,14 @@ export const EMPTY_DIARIA_FORM = {
   obraId2: '',
   fracao1: String(DIARIA_FRACAO.MEIO),
   fracao2: String(DIARIA_FRACAO.MEIO),
+  horas2: '',
+  valorHora2: '',
   intervencaoId1: '',
   intervencaoId2: '',
 };
+
+/** Valor do campo «Duração» quando a 2.ª obra é contada em horas. */
+export const DIARIA_FRACAO_HORAS = 'horas';
 
 export function getDiariaObraLabel(obraId, resolveObraNome) {
   if (!obraId) return DIARIA_SEM_OBRA_LABEL;
@@ -64,7 +69,9 @@ export function diariaToForm(diaria) {
     obraId1: primeira.obraId || diaria.obraId || '',
     obraId2: segunda.obraId || '',
     fracao1: String(primeira.quantidade || DIARIA_FRACAO.MEIO),
-    fracao2: String(segunda.quantidade || DIARIA_FRACAO.MEIO),
+    fracao2: segunda.horas > 0 ? DIARIA_FRACAO_HORAS : String(segunda.quantidade || DIARIA_FRACAO.MEIO),
+    horas2: segunda.horas > 0 ? String(segunda.horas) : '',
+    valorHora2: segunda.horas > 0 ? String(segunda.valorHora || '') : '',
     intervencaoId1: primeira.intervencaoId || '',
     intervencaoId2: segunda.intervencaoId || '',
   };
@@ -104,11 +111,19 @@ export function formToDiariaPayload(form, existingDiaria = null) {
         quantidade: parseFloat(form.fracao1) || DIARIA_FRACAO.MEIO,
         intervencaoId: form.intervencaoId1 || null,
       },
-      {
-        obraId: form.obraId2 || null,
-        quantidade: parseFloat(form.fracao2) || DIARIA_FRACAO.MEIO,
-        intervencaoId: form.intervencaoId2 || null,
-      },
+      form.fracao2 === DIARIA_FRACAO_HORAS
+        ? {
+            obraId: form.obraId2 || null,
+            quantidade: 0,
+            horas: parseFloat(form.horas2) || 0,
+            valorHora: parseFloat(form.valorHora2) || 0,
+            intervencaoId: form.intervencaoId2 || null,
+          }
+        : {
+            obraId: form.obraId2 || null,
+            quantidade: parseFloat(form.fracao2) || DIARIA_FRACAO.MEIO,
+            intervencaoId: form.intervencaoId2 || null,
+          },
     ];
     payload.obraId = obrasDoDia[0].obraId;
     payload.intervencaoId = obrasDoDia[0].intervencaoId;
@@ -141,8 +156,25 @@ export function validateDiariaForm(form) {
     obraId1: multi ? validateRequired(form.obraId1, '1.ª obra') : null,
     obraId2: multi ? validateRequired(form.obraId2, '2.ª obra') : null,
     fracao1: multi ? validateNumber(form.fracao1, 'Duração na 1.ª obra', 0.5) : null,
-    fracao2: multi ? validateNumber(form.fracao2, 'Duração na 2.ª obra', 0.5) : null,
+    fracao2: multi && form.fracao2 !== DIARIA_FRACAO_HORAS
+      ? validateNumber(form.fracao2, 'Duração na 2.ª obra', 0.5)
+      : null,
+    horas2: multi && form.fracao2 === DIARIA_FRACAO_HORAS ? validateNumber(form.horas2, 'Horas', 0.25) : null,
+    valorHora2: multi && form.fracao2 === DIARIA_FRACAO_HORAS
+      ? validateNumber(form.valorHora2, 'Valor por hora', 0.01)
+      : null,
   });
+
+  if (
+    multi &&
+    form.fracao2 === DIARIA_FRACAO_HORAS &&
+    !errors.errors.horas2 &&
+    !errors.errors.valorHora2 &&
+    (parseFloat(form.horas2) || 0) * (parseFloat(form.valorHora2) || 0) > (parseFloat(form.valorDiaria) || 0) + 0.001
+  ) {
+    errors.errors.valorHora2 = 'O valor das horas não pode passar do valor da diária.';
+    errors.isValid = false;
+  }
 
   if (multi && form.obraId1 && form.obraId2 && form.obraId1 === form.obraId2) {
     errors.errors.obraId2 = 'Seleccione duas obras diferentes.';

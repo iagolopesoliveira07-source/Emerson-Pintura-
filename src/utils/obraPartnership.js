@@ -14,7 +14,15 @@ import {
   normalizePessoaNome,
   primeiroNomePessoa,
 } from './funcionarioTipo';
-import { diariaPertenceAObra, filterDiariasDaObra, getDiariaCustoNaObra, getDiariaQuantidadeNaObra } from './diariaObraAlocacao';
+import {
+  diariaPertenceAObra,
+  filterDiariasDaObra,
+  getDiariaAlocacoes,
+  getDiariaCustoNaObra,
+  getDiariaHorasNaObra,
+  getDiariaQuantidadeNaObra,
+  getValorHorasAlocacao,
+} from './diariaObraAlocacao';
 
 /** Custo interno da parceria por diária. Não altera o valor pago ao funcionário. */
 export const PARCERIA_CUSTO_DIARIA_SOCIO = 130;
@@ -76,6 +84,8 @@ export function aplicarValorControleParceria(diaria, { valor, observacao } = {})
 }
 
 export function getDiariaCustoInternoParceria(diaria, obraId, funcionarios = []) {
+  const alocacaoHoras = getDiariaAlocacoes(diaria).find((item) => item.obraId === obraId && item.horas > 0);
+  if (alocacaoHoras) return getValorHorasAlocacao(alocacaoHoras);
   const quantidade = getDiariaQuantidadeNaObra(diaria, obraId);
   if (quantidade <= 0) return 0;
   const func = findFuncionarioById(funcionarios, diaria?.funcionarioId);
@@ -104,11 +114,12 @@ export function summarizePartnershipMaoDeObra(obraId, diarias = [], funcionarios
   const map = new Map();
   filterDiariasDaObra(diarias, obraId).forEach((diaria) => {
     const quantidade = getDiariaQuantidadeNaObra(diaria, obraId);
-    if (quantidade <= 0) return;
+    const horas = getDiariaHorasNaObra(diaria, obraId);
+    if (quantidade <= 0 && horas <= 0) return;
     const id = diaria.funcionarioId || 'sem-funcionario';
     const func = findFuncionarioById(funcionarios, diaria.funcionarioId);
     const valorConsiderado = valorUnitarioInternoParceria(diaria, func);
-    const referencia = roundMoney(quantidade * valorConsiderado);
+    const referencia = getDiariaCustoInternoParceria(diaria, obraId, funcionarios);
     const noCusto = diariaEntraNoCustoParceria(diaria, obra || { id: obraId }) ? referencia : 0;
     const current = map.get(id) || {
       funcionarioId: id,

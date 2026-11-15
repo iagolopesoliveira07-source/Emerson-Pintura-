@@ -16,6 +16,7 @@ import {
   calcFormDiariaTotal,
   PARCEIRO_DIARIA_INICIAL,
   DIARIA_PRESENCA,
+  DIARIA_FRACAO_HORAS,
 } from '../../utils/diariaForm';
 import ivaStyles from '../GastoForm/GastoForm.module.css';
 import styles from './DiariaForm.module.css';
@@ -59,6 +60,11 @@ export default function DiariaFormModal({
   }, [isOpen, isEdit, diaria, fixedObraId, fixedIntervencaoId]);
 
   const totalCalculado = calcFormDiariaTotal(form);
+  const horas2Ativas = multi && form.fracao2 === DIARIA_FRACAO_HORAS;
+  const valorHoras2 = horas2Ativas
+    ? Math.round((parseFloat(form.horas2) || 0) * (parseFloat(form.valorHora2) || 0) * 100) / 100
+    : 0;
+  const valorObra1ComHoras = Math.max(0, totalCalculado - valorHoras2);
 
   const funcionariosDisponiveis = (funcionarios || []).filter(
     (f) => f && (f.estado === 'Ativo' || f.id === form.funcionarioId)
@@ -319,8 +325,44 @@ export default function DiariaFormModal({
                       {opt.label}
                     </option>
                   ))}
+                  <option value={DIARIA_FRACAO_HORAS}>Horas</option>
                 </Select>
               </FormGroup>
+              {horas2Ativas ? (
+                <>
+                  <FormRow>
+                    <FormGroup label="Horas trabalhadas" required error={errors.horas2}>
+                      <Input
+                        name="horas2"
+                        type="number"
+                        step="0.25"
+                        min="0.25"
+                        value={form.horas2}
+                        onChange={handleChange}
+                        error={errors.horas2}
+                        placeholder="Ex.: 2"
+                      />
+                    </FormGroup>
+                    <FormGroup label="Valor por hora (€)" required error={errors.valorHora2}>
+                      <Input
+                        name="valorHora2"
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        value={form.valorHora2}
+                        onChange={handleChange}
+                        error={errors.valorHora2}
+                        placeholder="Ex.: 15"
+                      />
+                    </FormGroup>
+                  </FormRow>
+                  <p className={styles.multiHint}>
+                    Só para a gestão das obras: {formatCurrency(valorHoras2)} ficam nesta obra e{' '}
+                    {formatCurrency(valorObra1ComHoras)} na 1.ª obra. O valor da diária e o pagamento ao
+                    funcionário não mudam.
+                  </p>
+                </>
+              ) : null}
               <ServicoAbatimentoSelect
                 obras={obrasDisponiveis}
                 obraId={form.obraId2}

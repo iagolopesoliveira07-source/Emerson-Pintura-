@@ -34,7 +34,7 @@ import {
 import { asRecordList } from './safeCollections';
 import { isDiariaPendente } from './fechamentoPagamentoCalculations';
 import { calcDiariaValorPagavel, isDiariaDeParceiro, isParceiroFuncionario } from './funcionarioTipo';
-import { getDiariaAlocacoes, getDiariaCustoAlocado } from './diariaObraAlocacao';
+import { getDiariaAlocacoes, getDiariaCustosPorAlocacao } from './diariaObraAlocacao';
 import {
   countObrasConcluidasNoPeriodo,
   isObraConcluida,
@@ -538,7 +538,7 @@ export function buildRelatorioExecutivo({
 
   const diariasPorObraMap = new Map();
   diariasPeriodo.forEach((diaria) => {
-    getDiariaAlocacoes(diaria).forEach((alocacao) => {
+    getDiariaCustosPorAlocacao(diaria, funcionarios).forEach((alocacao) => {
       const id = alocacao.obraId || '__sem_obra__';
       const current = diariasPorObraMap.get(id) || {
         id,
@@ -547,9 +547,7 @@ export function buildRelatorioExecutivo({
         custo: 0,
       };
       current.quantidade += alocacao.quantidade;
-      current.custo = roundMoney(
-        current.custo + getDiariaCustoAlocado(diaria, alocacao.quantidade, funcionarios)
-      );
+      current.custo = roundMoney(current.custo + alocacao.custo);
       diariasPorObraMap.set(id, current);
     });
   });
