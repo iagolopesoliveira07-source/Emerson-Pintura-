@@ -11,13 +11,12 @@ import {
 } from './obraCustos';
 import { calcDiariaValorPagavel } from './funcionarioTipo';
 import {
-  diariaPertenceAObra,
   diariaTemIntervencao,
+  diariaTemParteNaObra,
   filterDiariasDaObra,
   getDiariaAlocacoes,
   getDiariaCustoNaIntervencao,
   getDiariaCustoNaObra,
-  getDiariaIntervencaoNaObra,
   getDiariaQuantidadeNaIntervencao,
   getDiariaQuantidadeNaObra,
   isDiariaMultiObra,
@@ -689,15 +688,14 @@ function buildCenarios(controlados, saldoRestante, margemAtual) {
 }
 
 function calcCustosNaoAtribuidos(obraId, { diarias = [], gastos = [], gastosEmpresa = [], funcionarios = [] } = {}) {
-  const diariasNao = asRecordList(diarias).filter(
-    (item) => diariaPertenceAObra(item, obraId) && !getDiariaIntervencaoNaObra(item, obraId)
-  );
+  const semServico = { semServico: true };
+  const diariasNao = asRecordList(diarias).filter((item) => diariaTemParteNaObra(item, obraId, semServico));
   const gastosNao = asRecordList(gastos).filter((item) => item.obraId === obraId && !item.intervencaoId);
   const empresaNao = asRecordList(gastosEmpresa).filter(
     (item) => item.obraId === obraId && !item.intervencaoId && !isGastoEmpresaPrevisto(item)
   );
   const totalDiarias = roundMoney(
-    diariasNao.reduce((sum, item) => sum + getDiariaCustoNaObra(item, obraId, funcionarios), 0)
+    diariasNao.reduce((sum, item) => sum + getDiariaCustoNaObra(item, obraId, funcionarios, semServico), 0)
   );
   const obra = splitGastosPorTipo(gastosNao, gastoObraValor);
   const empresa = splitGastosPorTipo(empresaNao, getGastoEmpresaValor);
@@ -715,7 +713,7 @@ function calcCustosNaoAtribuidos(obraId, { diarias = [], gastos = [], gastosEmpr
     totalDiarias,
     totalGastos,
     total: roundMoney(totalDiarias + totalGastos),
-    quantidadeDiarias: diariasNao.reduce((sum, item) => sum + getDiariaQuantidadeNaObra(item, obraId), 0),
+    quantidadeDiarias: diariasNao.reduce((sum, item) => sum + getDiariaQuantidadeNaObra(item, obraId, semServico), 0),
     funcionariosEnvolvidos: new Set(diariasNao.map((item) => item.funcionarioId).filter(Boolean)).size,
     diariasCount: diariasNao.length,
     gastosCount: gastosNao.length + empresaNao.length,

@@ -176,11 +176,6 @@ export function validateDiariaForm(form) {
     errors.isValid = false;
   }
 
-  if (multi && form.obraId1 && form.obraId2 && form.obraId1 === form.obraId2) {
-    errors.errors.obraId2 = 'Seleccione duas obras diferentes.';
-    errors.isValid = false;
-  }
-
   return errors;
 }
 

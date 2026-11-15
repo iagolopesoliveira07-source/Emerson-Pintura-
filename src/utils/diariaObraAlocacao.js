@@ -37,10 +37,28 @@ export function getValorHorasAlocacao(alocacao) {
   return roundMoney(horas * toQuantidade(alocacao?.valorHora));
 }
 
-export function getDiariaHorasNaObra(diaria, obraId) {
-  if (!obraId) return 0;
-  const alocacao = getDiariaAlocacoes(diaria).find((item) => item.obraId === obraId);
-  return alocacao?.horas || 0;
+/**
+ * Partes da diária numa obra. A mesma obra pode aparecer duas vezes no dia (serviços diferentes).
+ * filtro.intervencaoId: só esse serviço; filtro.semServico: só as partes sem serviço.
+ */
+function alocacaoNoFiltro(item, obraId, filtro) {
+  if (item.obraId !== obraId) return false;
+  if (filtro?.intervencaoId) return item.intervencaoId === filtro.intervencaoId;
+  if (filtro?.semServico) return !item.intervencaoId;
+  return true;
+}
+
+export function getDiariaAlocacoesNaObra(diaria, obraId, filtro = null) {
+  if (!obraId) return [];
+  return getDiariaAlocacoes(diaria).filter((item) => alocacaoNoFiltro(item, obraId, filtro));
+}
+
+export function diariaTemParteNaObra(diaria, obraId, filtro = null) {
+  return getDiariaAlocacoesNaObra(diaria, obraId, filtro).length > 0;
+}
+
+export function getDiariaHorasNaObra(diaria, obraId, filtro = null) {
+  return getDiariaAlocacoesNaObra(diaria, obraId, filtro).reduce((sum, item) => sum + (item.horas || 0), 0);
 }
 
 /** Dia em que o funcionário não foi: fica registado, sem valor nem quantidade. */
@@ -76,10 +94,8 @@ export function filterDiariasDaObra(diarias = [], obraId) {
   return (diarias || []).filter((diaria) => diaria && diariaPertenceAObra(diaria, obraId));
 }
 
-export function getDiariaQuantidadeNaObra(diaria, obraId) {
-  if (!obraId) return 0;
-  const alocacao = getDiariaAlocacoes(diaria).find((item) => item.obraId === obraId);
-  return alocacao ? alocacao.quantidade : 0;
+export function getDiariaQuantidadeNaObra(diaria, obraId, filtro = null) {
+  return getDiariaAlocacoesNaObra(diaria, obraId, filtro).reduce((sum, item) => sum + item.quantidade, 0);
 }
 
 export function getDiariaIntervencaoNaObra(diaria, obraId) {
@@ -136,11 +152,11 @@ export function getDiariaCustosPorAlocacao(diaria, funcionarios = []) {
   });
 }
 
-export function getDiariaCustoNaObra(diaria, obraId, funcionarios = []) {
+export function getDiariaCustoNaObra(diaria, obraId, funcionarios = [], filtro = null) {
   if (!obraId) return 0;
   return roundMoney(
     getDiariaCustosPorAlocacao(diaria, funcionarios)
-      .filter((item) => item.obraId === obraId)
+      .filter((item) => alocacaoNoFiltro(item, obraId, filtro))
       .reduce((sum, item) => sum + item.custo, 0)
   );
 }

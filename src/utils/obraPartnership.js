@@ -17,7 +17,7 @@ import {
 import {
   diariaPertenceAObra,
   filterDiariasDaObra,
-  getDiariaAlocacoes,
+  getDiariaAlocacoesNaObra,
   getDiariaCustoNaObra,
   getDiariaHorasNaObra,
   getDiariaQuantidadeNaObra,
@@ -84,12 +84,16 @@ export function aplicarValorControleParceria(diaria, { valor, observacao } = {})
 }
 
 export function getDiariaCustoInternoParceria(diaria, obraId, funcionarios = []) {
-  const alocacaoHoras = getDiariaAlocacoes(diaria).find((item) => item.obraId === obraId && item.horas > 0);
-  if (alocacaoHoras) return getValorHorasAlocacao(alocacaoHoras);
-  const quantidade = getDiariaQuantidadeNaObra(diaria, obraId);
-  if (quantidade <= 0) return 0;
+  const partes = getDiariaAlocacoesNaObra(diaria, obraId);
+  if (!partes.length) return 0;
   const func = findFuncionarioById(funcionarios, diaria?.funcionarioId);
-  return roundMoney(quantidade * valorUnitarioInternoParceria(diaria, func));
+  const unitario = valorUnitarioInternoParceria(diaria, func);
+  return roundMoney(
+    partes.reduce(
+      (sum, item) => sum + (item.horas > 0 ? getValorHorasAlocacao(item) : item.quantidade * unitario),
+      0
+    )
+  );
 }
 
 export function formatPartnershipQuantidade(quantidade) {

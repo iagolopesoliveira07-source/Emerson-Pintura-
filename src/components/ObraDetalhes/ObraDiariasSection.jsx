@@ -15,9 +15,8 @@ import { isParceiroFuncionario, isDiariaDeParceiro, findFuncionarioById } from '
 import { getTipoObra, TIPO_OBRA } from '../../utils/obraSpecial';
 import { aplicarValorControleParceria, getDiariaCustoInternoParceria } from '../../utils/obraPartnership';
 import {
-  diariaPertenceAObra,
+  diariaTemParteNaObra,
   getDiariaCustoNaObra,
-  getDiariaIntervencaoNaObra,
   getDiariaQuantidadeNaObra,
   getDiariaHorasNaObra,
   formatDiariaQuantidade,
@@ -67,14 +66,9 @@ export default function ObraDiariasSection({
   const [mostrarTodas, setMostrarTodas] = useState(false);
   const parceria = getTipoObra(obra) === TIPO_OBRA.PARCERIA;
 
+  const filtroServico = intervencaoId ? { intervencaoId } : unassignedOnly ? { semServico: true } : null;
   const obraDiarias = (diarias || [])
-    .filter((d) => {
-      if (!d || !diariaPertenceAObra(d, obra.id)) return false;
-      const intervencao = getDiariaIntervencaoNaObra(d, obra.id);
-      if (intervencaoId) return intervencao === intervencaoId;
-      if (unassignedOnly) return !intervencao;
-      return true;
-    })
+    .filter((d) => d && diariaTemParteNaObra(d, obra.id, filtroServico))
     .sort((a, b) => {
       if (!a.data && !b.data) return 0;
       if (!a.data) return 1;
@@ -86,7 +80,7 @@ export default function ObraDiariasSection({
     if (parceria && !isDiariaDeParceiro(d, funcionarios)) {
       return sum + getDiariaCustoInternoParceria(d, obra.id, funcionarios);
     }
-    return sum + getDiariaCustoNaObra(d, obra.id, funcionarios);
+    return sum + getDiariaCustoNaObra(d, obra.id, funcionarios, filtroServico);
   }, 0);
 
   const semanaRecente = diariasDaSemanaMaisRecente(obraDiarias);
@@ -146,9 +140,12 @@ export default function ObraDiariasSection({
       label: 'Qtd.',
       render: (r) => {
         if (isDiariaOff(r)) return <Badge variant="danger">OFF</Badge>;
-        const horas = getDiariaHorasNaObra(r, obra.id);
-        if (horas > 0) return `${formatDiariaQuantidade(horas)} h`;
-        return formatDiariaQuantidade(getDiariaQuantidadeNaObra(r, obra.id));
+        const quantidade = getDiariaQuantidadeNaObra(r, obra.id, filtroServico);
+        const horas = getDiariaHorasNaObra(r, obra.id, filtroServico);
+        const partes = [];
+        if (quantidade > 0 || horas <= 0) partes.push(formatDiariaQuantidade(quantidade));
+        if (horas > 0) partes.push(`${formatDiariaQuantidade(horas)} h`);
+        return partes.join(' + ');
       },
     },
     {
@@ -191,7 +188,7 @@ export default function ObraDiariasSection({
         if (isDiariaOff(r)) return '—';
         if (isDiariaDeParceiro(r, funcionarios)) return 'Controlo';
         if (parceria) return formatCurrency(getDiariaCustoInternoParceria(r, obra.id, funcionarios));
-        return formatCurrency(getDiariaCustoNaObra(r, obra.id, funcionarios));
+        return formatCurrency(getDiariaCustoNaObra(r, obra.id, funcionarios, filtroServico));
       },
     },
     {
