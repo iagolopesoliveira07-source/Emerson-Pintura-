@@ -61,9 +61,7 @@ export default function DiariaFormModal({
 
   const totalCalculado = calcFormDiariaTotal(form);
   const horas2Ativas = multi && form.fracao2 === DIARIA_FRACAO_HORAS;
-  const valorHoras2 = horas2Ativas
-    ? Math.round((parseFloat(form.horas2) || 0) * (parseFloat(form.valorHora2) || 0) * 100) / 100
-    : 0;
+  const valorHoras2 = horas2Ativas ? Math.round((parseFloat(form.valorHoras2) || 0) * 100) / 100 : 0;
   const valorObra1ComHoras = Math.max(0, totalCalculado - valorHoras2);
 
   const funcionariosDisponiveis = (funcionarios || []).filter(
@@ -343,16 +341,16 @@ export default function DiariaFormModal({
                         placeholder="Ex.: 2"
                       />
                     </FormGroup>
-                    <FormGroup label="Valor por hora (€)" required error={errors.valorHora2}>
+                    <FormGroup label="Valor dessas horas (€)" required error={errors.valorHoras2}>
                       <Input
-                        name="valorHora2"
+                        name="valorHoras2"
                         type="number"
                         step="0.01"
                         min="0.01"
-                        value={form.valorHora2}
+                        value={form.valorHoras2}
                         onChange={handleChange}
-                        error={errors.valorHora2}
-                        placeholder="Ex.: 15"
+                        error={errors.valorHoras2}
+                        placeholder="Ex.: 20"
                       />
                     </FormGroup>
                   </FormRow>

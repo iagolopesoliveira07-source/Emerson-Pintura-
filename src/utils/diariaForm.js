@@ -4,6 +4,7 @@ import {
   isDiariaMultiObra,
   isDiariaOff,
   getDiariaAlocacoes,
+  getValorHorasAlocacao,
 } from './diariaObraAlocacao';
 
 export const DIARIA_SEM_OBRA_LABEL = 'Serviço geral';
@@ -31,7 +32,7 @@ export const EMPTY_DIARIA_FORM = {
   fracao1: String(DIARIA_FRACAO.MEIO),
   fracao2: String(DIARIA_FRACAO.MEIO),
   horas2: '',
-  valorHora2: '',
+  valorHoras2: '',
   intervencaoId1: '',
   intervencaoId2: '',
 };
@@ -71,7 +72,7 @@ export function diariaToForm(diaria) {
     fracao1: String(primeira.quantidade || DIARIA_FRACAO.MEIO),
     fracao2: segunda.horas > 0 ? DIARIA_FRACAO_HORAS : String(segunda.quantidade || DIARIA_FRACAO.MEIO),
     horas2: segunda.horas > 0 ? String(segunda.horas) : '',
-    valorHora2: segunda.horas > 0 ? String(segunda.valorHora || '') : '',
+    valorHoras2: segunda.horas > 0 ? String(getValorHorasAlocacao(segunda) || '') : '',
     intervencaoId1: primeira.intervencaoId || '',
     intervencaoId2: segunda.intervencaoId || '',
   };
@@ -116,7 +117,7 @@ export function formToDiariaPayload(form, existingDiaria = null) {
             obraId: form.obraId2 || null,
             quantidade: 0,
             horas: parseFloat(form.horas2) || 0,
-            valorHora: parseFloat(form.valorHora2) || 0,
+            valorHoras: parseFloat(form.valorHoras2) || 0,
             intervencaoId: form.intervencaoId2 || null,
           }
         : {
@@ -160,19 +161,18 @@ export function validateDiariaForm(form) {
       ? validateNumber(form.fracao2, 'Duração na 2.ª obra', 0.5)
       : null,
     horas2: multi && form.fracao2 === DIARIA_FRACAO_HORAS ? validateNumber(form.horas2, 'Horas', 0.25) : null,
-    valorHora2: multi && form.fracao2 === DIARIA_FRACAO_HORAS
-      ? validateNumber(form.valorHora2, 'Valor por hora', 0.01)
+    valorHoras2: multi && form.fracao2 === DIARIA_FRACAO_HORAS
+      ? validateNumber(form.valorHoras2, 'Valor dessas horas', 0.01)
       : null,
   });
 
   if (
     multi &&
     form.fracao2 === DIARIA_FRACAO_HORAS &&
-    !errors.errors.horas2 &&
-    !errors.errors.valorHora2 &&
-    (parseFloat(form.horas2) || 0) * (parseFloat(form.valorHora2) || 0) > (parseFloat(form.valorDiaria) || 0) + 0.001
+    !errors.errors.valorHoras2 &&
+    (parseFloat(form.valorHoras2) || 0) > (parseFloat(form.valorDiaria) || 0) + 0.001
   ) {
-    errors.errors.valorHora2 = 'O valor das horas não pode passar do valor da diária.';
+    errors.errors.valorHoras2 = 'O valor das horas não pode passar do valor da diária.';
     errors.isValid = false;
   }
 

@@ -26,14 +26,21 @@ function shapeAlocacao(item) {
     obraId,
     quantidade,
     intervencaoId: item.intervencaoId || null,
-    ...(horas > 0 ? { horas, valorHora: toQuantidade(item.valorHora) } : {}),
+    ...(horas > 0
+      ? {
+          horas,
+          valorHora: toQuantidade(item.valorHora),
+          ...(item.valorHoras != null ? { valorHoras: toQuantidade(item.valorHoras) } : {}),
+        }
+      : {}),
   };
 }
 
-/** Valor das horas numa obra (só para dividir o custo da diária entre obras). */
+/** Valor total das horas numa obra (só para dividir o custo da diária entre obras). */
 export function getValorHorasAlocacao(alocacao) {
   const horas = toQuantidade(alocacao?.horas);
   if (horas <= 0) return 0;
+  if (alocacao?.valorHoras != null) return roundMoney(toQuantidade(alocacao.valorHoras));
   return roundMoney(horas * toQuantidade(alocacao?.valorHora));
 }
 
@@ -131,7 +138,7 @@ export function getDiariaCustoAlocado(diaria, quantidadeAlocada, funcionarios = 
 }
 
 /**
- * Custo de cada obra do dia. Uma parte em horas fica com horas × valor/hora;
+ * Custo de cada obra do dia. Uma parte em horas fica com o valor dessas horas;
  * o resto da diária divide-se pelas outras obras. A soma nunca passa do valor da diária.
  */
 export function getDiariaCustosPorAlocacao(diaria, funcionarios = []) {
