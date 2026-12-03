@@ -203,7 +203,8 @@ export default function GastoFormModal({
     const destino = !isEdit && !payloadForm.obraId && !fixedObraId
       ? resolveDestinoGastoSemObra(payloadForm)
       : null;
-    if (destino === DESTINO_GASTO.EMPRESA && destinoPrecisaViatura(payloadForm.categoria) && empresaVeiculos.length && !payloadForm.veiculoId) {
+    const veiculosAtivos = (empresaVeiculos || []).filter((item) => item && item.ativo !== false);
+    if (destino === DESTINO_GASTO.EMPRESA && destinoPrecisaViatura(payloadForm.categoria) && veiculosAtivos.length && !payloadForm.veiculoId) {
       setErrors({ ...validation.errors, veiculoId: 'Indique o veículo.' });
       return;
     }
@@ -715,10 +716,16 @@ export default function GastoFormModal({
           </div>
         ) : null}
         {mostrarViatura ? (
-          <FormGroup label="Viatura" required={empresaVeiculos.length > 0} error={errors.veiculoId}>
+          <FormGroup
+            label="Viatura"
+            required={(empresaVeiculos || []).some((item) => item && item.ativo !== false)}
+            error={errors.veiculoId}
+          >
             <Select name="veiculoId" value={form.veiculoId} onChange={handleChange} error={errors.veiculoId}>
               <option value="">Seleccione a viatura</option>
-              {empresaVeiculos.map((veiculo) => (
+              {(empresaVeiculos || [])
+                .filter((veiculo) => veiculo && veiculo.ativo !== false)
+                .map((veiculo) => (
                 <option key={veiculo.id} value={veiculo.id}>
                   {veiculo.nome || veiculo.matricula || veiculo.id}
                 </option>
