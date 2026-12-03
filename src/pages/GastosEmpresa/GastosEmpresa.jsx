@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus, Pencil, Trash2, CheckCircle, Tags, Settings, Building2, RotateCcw } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Plus, Pencil, Trash2, CheckCircle, Tags, Settings, Building2, RotateCcw, CalendarRange, Building } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import PageHeader from '../../components/PageHeader/PageHeader';
 import Button from '../../components/Button/Button';
@@ -106,6 +107,7 @@ const PRESETS_GASTOS = [
 ];
 
 export default function GastosEmpresa() {
+  const navigate = useNavigate();
   const {
     gastosEmpresa = [],
     gastosEmpresaLixeira = [],
@@ -135,6 +137,8 @@ export default function GastosEmpresa() {
     saveEmpresaIvaRegras,
     empresaFornecedores = [],
     saveEmpresaFornecedores,
+    configuracoes,
+    updateConfiguracoes,
   } = useApp();
   const period = usePeriodFilter('este_mes', PRESETS_GASTOS);
   const [aba, setAba] = useState('visao');
@@ -1168,9 +1172,16 @@ export default function GastosEmpresa() {
       )}
 
       {aba === 'configuracoes' && (
-        <section>
-          <h2 className={styles.sectionTitle}>Configurações</h2>
+        <section className={styles.configBlock}>
+          <h2 className={styles.sectionTitle}>Controlo da empresa</h2>
+          <p className={styles.nota}>
+            Consultas e regras que afectam o controlo dos gastos. Os dados da empresa (nome, NIF, backup)
+            continuam em Configurações gerais — aqui não se apagam lançamentos.
+          </p>
           <div className={styles.atalhos}>
+            <Button variant="secondary" icon={CalendarRange} onClick={() => setAba('controle')}>
+              Controlo do mês
+            </Button>
             <Button variant="secondary" icon={Tags} onClick={() => setCategoriasOpen(true)}>
               Categorias
             </Button>
@@ -1180,15 +1191,38 @@ export default function GastosEmpresa() {
             <Button variant="secondary" icon={Settings} onClick={() => setIvaRegrasOpen(true)}>
               Regras de IVA
             </Button>
+            <Button variant="secondary" icon={Building} onClick={() => navigate('/configuracoes')}>
+              Dados da empresa
+            </Button>
+          </div>
+          <div className={styles.controleFinanceiroBox}>
+            <h3 className={styles.subSectionTitle}>Controlo financeiro</h3>
+            <p className={styles.nota}>
+              Define a partir de que data os registos passam a ser considerados completos nos gráficos
+              e indicadores. Dados anteriores mantêm-se no histórico, marcados como parciais.
+            </p>
+            <FormGroup label="Data de início do controlo detalhado">
+              <Input
+                type="date"
+                name="dataInicioControle"
+                value={configuracoes?.dataInicioControle || ''}
+                onChange={(e) =>
+                  updateConfiguracoes({
+                    ...(configuracoes || {}),
+                    dataInicioControle: e.target.value,
+                  })
+                }
+              />
+            </FormGroup>
           </div>
         </section>
       )}
 
       {aba === 'configuracoes' && (
-        <section>
+        <section className={styles.configBlock}>
           <div className={shared.sectionHeader}>
             <h2 className={styles.sectionTitle} style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-              Meus veículos
+              Veículos
               <HelpTip text={HELP.viatura.associar} />
             </h2>
             <Button
@@ -1199,7 +1233,7 @@ export default function GastosEmpresa() {
                 setVeiculoModalOpen(true);
               }}
             >
-              Adicionar veículo
+              Novo veículo
             </Button>
           </div>
           <p className={styles.nota}>
@@ -1207,7 +1241,7 @@ export default function GastosEmpresa() {
             {formatCurrency(combustivelTotalEmpresa)}.
           </p>
           {veiculosAtivos.length === 0 ? (
-            <p className={styles.meta}>Ainda não há veículos. Adicione o primeiro para associar combustível, manutenção e Via Verde.</p>
+            <p className={styles.meta}>Ainda não há veículos. Adicione o primeiro com «Novo veículo» para associar combustível, manutenção e Via Verde.</p>
           ) : (
             <div className={styles.infoGrid}>
               {veiculosAtivos.map((veiculo) => (
@@ -1638,8 +1672,8 @@ export default function GastosEmpresa() {
           confirmLabel="Apagar veículo"
         >
           <p className={confirmStyles.message}>
-            O veículo deixa de aparecer em «Meus veículos» e nas escolhas de novos gastos. Os
-            lançamentos já associados mantêm-se.
+            O veículo deixa de aparecer em «Veículos» e nas escolhas de novos gastos. Os
+            lançamentos já associados mantêm-se (apagamento suave).
           </p>
           <div className={confirmStyles.details}>
             {[
