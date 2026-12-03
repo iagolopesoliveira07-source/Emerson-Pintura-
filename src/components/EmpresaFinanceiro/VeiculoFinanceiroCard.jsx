@@ -1,3 +1,4 @@
+import { Trash2 } from 'lucide-react';
 import Badge from '../Badge/Badge';
 import Button from '../Button/Button';
 import {
@@ -44,11 +45,25 @@ export default function VeiculoFinanceiroCard({
     <article className={styles.infoCard}>
       <div className={styles.infoCardHeader}>
         <h3>{veiculo.nome}</h3>
-        {veiculo.propriedadeEmpresa === false ? (
-          <Badge variant="warning">Uso da empresa</Badge>
-        ) : (
-          <Badge variant="default">Da empresa</Badge>
-        )}
+        <div className={styles.infoCardHeaderMeta}>
+          {veiculo.propriedadeEmpresa === false ? (
+            <Badge variant="warning">Uso da empresa</Badge>
+          ) : (
+            <Badge variant="default">Da empresa</Badge>
+          )}
+          {onApagar ? (
+            <Button
+              variant="danger"
+              size="sm"
+              icon={Trash2}
+              onClick={onApagar}
+              aria-label={`Apagar veículo ${veiculo.nome}`}
+              title="Apagar veículo"
+            >
+              Apagar
+            </Button>
+          ) : null}
+        </div>
       </div>
       {veiculo.modelo ? <Field label="Modelo" value={veiculo.modelo} /> : null}
       {getVeiculoCombustivelLabel(veiculo.combustivel) ? (
@@ -135,11 +150,6 @@ export default function VeiculoFinanceiroCard({
         <Button variant="secondary" size="sm" onClick={onOutro}>Outro gasto</Button>
         <Button variant="secondary" size="sm" onClick={onHistorico}>Histórico</Button>
         <Button variant="secondary" size="sm" onClick={onEditar}>Editar</Button>
-        {onApagar ? (
-          <Button variant="danger" size="sm" onClick={onApagar}>
-            Apagar
-          </Button>
-        ) : null}
       </div>
     </article>
   );
