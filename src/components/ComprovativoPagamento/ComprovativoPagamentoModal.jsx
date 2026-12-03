@@ -18,6 +18,7 @@ export default function ComprovativoPagamentoModal({
   fechamento,
   diarias = [],
   empresaNome = 'Emerson Pinturas',
+  funcionarioValorDiaria = null,
   onCorrigir,
 }) {
   const [feedback, setFeedback] = useState('');
@@ -26,7 +27,11 @@ export default function ComprovativoPagamentoModal({
 
   if (!isOpen || !fechamento) return null;
 
-  const comprovativo = getComprovativoPagamento(fechamento, { diarias, empresaNome });
+  const comprovativo = getComprovativoPagamento(fechamento, {
+    diarias,
+    empresaNome,
+    funcionarioValorDiaria,
+  });
   const temOriginal = Boolean(comprovativo.snapshotOriginal);
   const visivel =
     mostrarOriginal && temOriginal

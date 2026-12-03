@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Pencil, Trash2, CheckCircle } from 'lucide-react';
+import { ArrowLeft, Pencil, Trash2, CheckCircle, FileText } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import Badge from '../../components/Badge/Badge';
 import Button from '../../components/Button/Button';
@@ -33,6 +33,7 @@ import {
   getDiariasPendentes,
   hasPendingPaymentItems,
   calcTotalFechamentosFuncionario,
+  getFechamentosFuncionario,
   sameFuncionarioId,
 } from '../../utils/fechamentoPagamentoCalculations';
 import { getFuncionarioPeriodoObservacoesResumo } from '../../utils/diariaObservacaoCalculations';
@@ -161,6 +162,8 @@ export default function FuncionarioDetalhes() {
     fechamentosPagamento
   );
   const hasPending = pendingPreview ? hasPendingPaymentItems(pendingPreview) : false;
+  const fechamentosFuncionario = getFechamentosFuncionario(id, fechamentosPagamento);
+  const ultimoFechamento = fechamentosFuncionario[0] || null;
 
   const funcValoresAcerto = (valoresAcerto || []).filter((v) => v && v.funcionarioId === id);
   const funcPagamentos = (pagamentos || []).filter((p) => p && p.pessoaRelacionada === func.nome);
@@ -389,6 +392,15 @@ export default function FuncionarioDetalhes() {
                 Próximo pagamento: {formatCurrency(pendingPreview.totalPago)}
               </span>
             )}
+            {ultimoFechamento ? (
+              <Button
+                variant="secondary"
+                icon={FileText}
+                onClick={() => setComprovativoFechamento(ultimoFechamento)}
+              >
+                Reabrir último comprovativo
+              </Button>
+            ) : null}
           </div>
         </div>
         )}
@@ -459,9 +471,9 @@ export default function FuncionarioDetalhes() {
       <FuncionarioFechamentosSection
         funcionario={func}
         fechamentosPagamento={fechamentosPagamento}
-        periodRange={period.range}
         diarias={diarias}
         empresaNome={configuracoes?.nomeEmpresa || 'Emerson Pinturas'}
+        funcionarioValorDiaria={func.valorDiaria}
         onCorrigir={(fechamentoId, snapshot, observacao) => {
           const result = corrigirComprovativoPagamento(fechamentoId, { snapshot, observacao });
           if (result?.error) return;
@@ -505,9 +517,15 @@ export default function FuncionarioDetalhes() {
       <ComprovativoPagamentoModal
         isOpen={Boolean(comprovativoFechamento)}
         onClose={() => setComprovativoFechamento(null)}
-        fechamento={comprovativoFechamento}
+        fechamento={
+          comprovativoFechamento
+            ? fechamentosFuncionario.find((item) => item.id === comprovativoFechamento.id) ||
+              comprovativoFechamento
+            : null
+        }
         diarias={diarias}
         empresaNome={configuracoes?.nomeEmpresa || 'Emerson Pinturas'}
+        funcionarioValorDiaria={func.valorDiaria}
         onCorrigir={(snapshot, observacao) => {
           if (!comprovativoFechamento?.id) return;
           const result = corrigirComprovativoPagamento(comprovativoFechamento.id, { snapshot, observacao });

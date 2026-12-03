@@ -580,7 +580,10 @@ function completarMensagemFechamento(snapshot, fechamento) {
   return next;
 }
 
-export function getComprovativoPagamento(fechamento, { diarias = [], empresaNome = 'Emerson Pinturas' } = {}) {
+export function getComprovativoPagamento(
+  fechamento,
+  { diarias = [], empresaNome = 'Emerson Pinturas', funcionarioValorDiaria = null } = {}
+) {
   if (!fechamento) return null;
   const base = fechamento.comprovativoSnapshot
     ? {
@@ -596,6 +599,8 @@ export function getComprovativoPagamento(fechamento, { diarias = [], empresaNome
   const diariaFixa = resolveDiariaFixa({
     diariaFixa: snapshot.diariaFixa,
     diarias: snapshot.diarias,
+    funcionarioValorDiaria:
+      funcionarioValorDiaria ?? fechamento.funcionarioValorDiaria ?? null,
   });
   return {
     ...snapshot,

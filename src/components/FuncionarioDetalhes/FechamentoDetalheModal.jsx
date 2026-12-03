@@ -59,7 +59,7 @@ export default function FechamentoDetalheModal({
         <FormActions>
           {onVerComprovativo ? (
             <Button type="button" onClick={onVerComprovativo}>
-              Ver comprovativo
+              Reabrir comprovativo
             </Button>
           ) : null}
           <Button variant="secondary" onClick={onClose}>
