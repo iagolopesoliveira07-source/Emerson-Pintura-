@@ -8,25 +8,23 @@ import ComprovativoPagamentoModal from '../ComprovativoPagamento/ComprovativoPag
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { getFechamentosFuncionario } from '../../utils/fechamentoPagamentoCalculations';
 import { getFechamentoPeriodoLabel } from '../../utils/pagamentoPeriodCalculations';
-import { filterByPeriod } from '../../utils/periodFilter';
 import shared from '../../pages/shared.module.css';
 import styles from './FechamentoPagamento.module.css';
 
 export default function FuncionarioFechamentosSection({
   funcionario,
   fechamentosPagamento,
-  periodRange,
   diarias = [],
   empresaNome = 'Emerson Pinturas',
+  funcionarioValorDiaria = null,
   onCorrigir,
 }) {
   const [selected, setSelected] = useState(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [comprovativoOpen, setComprovativoOpen] = useState(false);
-  const items = filterByPeriod(
-    getFechamentosFuncionario(funcionario.id, fechamentosPagamento),
-    periodRange
-  );
+  // Sempre lista todos os pagamentos fechados (não segue o filtro de período das diárias),
+  // para o utilizador poder reabrir comprovativos antigos a qualquer momento.
+  const items = getFechamentosFuncionario(funcionario.id, fechamentosPagamento);
   const selectedLive = items.find((item) => item.id === selected?.id) || selected;
   const totalPago = items.reduce((sum, f) => sum + (f.totalPago || 0), 0);
 
@@ -104,7 +102,7 @@ export default function FuncionarioFechamentosSection({
               setComprovativoOpen(true);
             }}
           >
-            Ver comprovativo
+            Reabrir comprovativo
           </Button>
           <Button
             variant="secondary"
@@ -123,10 +121,14 @@ export default function FuncionarioFechamentosSection({
   ];
 
   return (
-    <div className={shared.detailCard}>
+      <div className={shared.detailCard}>
       <div className={shared.sectionHeader}>
         <h3 className={shared.sectionHeaderTitle}>Histórico de pagamentos</h3>
       </div>
+      <p className={styles.infoText}>
+        Pagamentos já lançados. Pode reabrir qualquer comprovativo antigo (com diária fixa e
+        hora extra +10 €), sem alterar o total pago.
+      </p>
 
       <div className={`${shared.tableScroll} ${styles.tableDesktop}`}>
         <Table
@@ -157,7 +159,7 @@ export default function FuncionarioFechamentosSection({
                     setComprovativoOpen(true);
                   }}
                 >
-                  Ver comprovativo
+                  Reabrir comprovativo
                 </Button>
                 <Button
                   variant="secondary"
@@ -205,6 +207,7 @@ export default function FuncionarioFechamentosSection({
         fechamento={selectedLive}
         diarias={diarias}
         empresaNome={empresaNome}
+        funcionarioValorDiaria={funcionarioValorDiaria ?? funcionario?.valorDiaria}
         onCorrigir={
           onCorrigir
             ? (snapshot, observacao) => onCorrigir(selected?.id, snapshot, observacao)
