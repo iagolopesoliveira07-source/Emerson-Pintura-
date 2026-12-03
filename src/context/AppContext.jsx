@@ -636,9 +636,14 @@ function reducer(state, action) {
         ),
       };
     case 'DELETE_EMPRESA_VEICULO':
+      // Soft-delete: keeps veiculoId references on gastos / despesas programadas resolvable.
       return {
         ...state,
-        empresaVeiculos: (state.empresaVeiculos || []).filter((item) => item.id !== action.payload),
+        empresaVeiculos: (state.empresaVeiculos || []).map((item) =>
+          item.id === action.payload
+            ? { ...item, ativo: false, updatedAt: new Date().toISOString() }
+            : item
+        ),
       };
     case 'SET_EMPRESA_FORNECEDORES':
       return { ...state, empresaFornecedores: action.payload };

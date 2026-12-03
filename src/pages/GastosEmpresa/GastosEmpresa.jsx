@@ -126,6 +126,7 @@ export default function GastosEmpresa() {
     renameGastoEmpresaCategoria,
     addEmpresaVeiculo,
     updateEmpresaVeiculo,
+    deleteEmpresaVeiculo,
     addDespesaProgramada,
     updateDespesaProgramada,
     addValorRecuperar,
@@ -153,6 +154,8 @@ export default function GastosEmpresa() {
   const [categoriasOpen, setCategoriasOpen] = useState(false);
   const [gastoDefaults, setGastoDefaults] = useState({});
   const [veiculoModalOpen, setVeiculoModalOpen] = useState(false);
+  const [veiculoDeleteOpen, setVeiculoDeleteOpen] = useState(false);
+  const [veiculoToDelete, setVeiculoToDelete] = useState(null);
   const [programadaModalOpen, setProgramadaModalOpen] = useState(false);
   const [recuperarModalOpen, setRecuperarModalOpen] = useState(false);
   const [pagamentoProgramadaOpen, setPagamentoProgramadaOpen] = useState(false);
@@ -494,11 +497,24 @@ export default function GastosEmpresa() {
 
   const getObraNome = (obraId) => (obras || []).find((obra) => obra?.id === obraId)?.nome || '';
 
+  const veiculosAtivos = useMemo(
+    () => (empresaVeiculos || []).filter((item) => item && item.ativo !== false),
+    [empresaVeiculos]
+  );
+
   const handleSaveVeiculo = (veiculo) => {
-    if (selectedVeiculo) updateEmpresaVeiculo(veiculo);
+    if (selectedVeiculo?.id) updateEmpresaVeiculo(veiculo);
     else addEmpresaVeiculo(veiculo);
     setVeiculoModalOpen(false);
     setSelectedVeiculo(null);
+  };
+
+  const handleConfirmDeleteVeiculo = () => {
+    if (!veiculoToDelete?.id) return;
+    deleteEmpresaVeiculo(veiculoToDelete.id);
+    if (selectedVeiculo?.id === veiculoToDelete.id) setSelectedVeiculo(null);
+    setVeiculoDeleteOpen(false);
+    setVeiculoToDelete(null);
   };
 
   const handleSaveProgramada = (despesa) => {
@@ -1042,7 +1058,7 @@ export default function GastosEmpresa() {
           aria-label="Filtrar por veículo"
         >
           <option value="">Todos os veículos</option>
-          {(empresaVeiculos || []).filter(Boolean).map((veiculo) => (
+          {veiculosAtivos.map((veiculo) => (
             <option key={veiculo.id} value={veiculo.id}>
               {veiculo.nome}
             </option>
@@ -1172,7 +1188,7 @@ export default function GastosEmpresa() {
         <section>
           <div className={shared.sectionHeader}>
             <h2 className={styles.sectionTitle} style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-              Veículos
+              Meus veículos
               <HelpTip text={HELP.viatura.associar} />
             </h2>
             <Button
@@ -1183,39 +1199,47 @@ export default function GastosEmpresa() {
                 setVeiculoModalOpen(true);
               }}
             >
-              Novo veículo
+              Adicionar veículo
             </Button>
           </div>
           <p className={styles.nota}>
             Combustível deste mês: {formatCurrency(variaveisMes.combustivel)}. Total acumulado:{' '}
             {formatCurrency(combustivelTotalEmpresa)}.
           </p>
-          <div className={styles.infoGrid}>
-            {empresaVeiculos.map((veiculo) => (
-              <VeiculoFinanceiroCard
-                key={veiculo.id}
-                veiculo={veiculo}
-                custos={summarizeVeiculoCustos(veiculo, gastosEmpresa, empresaDespesasProgramadas)}
-                valoresRecuperar={empresaValoresRecuperar.filter((item) => item.veiculoId === veiculo.id)}
-                onCombustivel={() => openGastoVeiculo(veiculo, CATEGORIA_COMBUSTIVEL)}
-                onManutencao={() => openGastoVeiculo(veiculo, 'Manutenção')}
-                onOutro={() =>
-                  openCreateGasto({
-                    veiculoId: veiculo.id,
-                    veiculo: veiculo.nome,
-                    natureza: DESPESA_NATUREZA.VARIAVEL,
-                  })
-                }
-                onHistorico={() => setSelectedVeiculo(veiculo)}
-                onEditar={() => {
-                  setSelectedVeiculo(veiculo);
-                  setVeiculoModalOpen(true);
-                }}
-                onMarcarRecuperado={handleMarcarRecuperado}
-              />
-            ))}
-          </div>
-          {selectedVeiculo && !veiculoModalOpen && (
+          {veiculosAtivos.length === 0 ? (
+            <p className={styles.meta}>Ainda não há veículos. Adicione o primeiro para associar combustível, manutenção e Via Verde.</p>
+          ) : (
+            <div className={styles.infoGrid}>
+              {veiculosAtivos.map((veiculo) => (
+                <VeiculoFinanceiroCard
+                  key={veiculo.id}
+                  veiculo={veiculo}
+                  custos={summarizeVeiculoCustos(veiculo, gastosEmpresa, empresaDespesasProgramadas)}
+                  valoresRecuperar={empresaValoresRecuperar.filter((item) => item.veiculoId === veiculo.id)}
+                  onCombustivel={() => openGastoVeiculo(veiculo, CATEGORIA_COMBUSTIVEL)}
+                  onManutencao={() => openGastoVeiculo(veiculo, 'Manutenção')}
+                  onOutro={() =>
+                    openCreateGasto({
+                      veiculoId: veiculo.id,
+                      veiculo: veiculo.nome,
+                      natureza: DESPESA_NATUREZA.VARIAVEL,
+                    })
+                  }
+                  onHistorico={() => setSelectedVeiculo(veiculo)}
+                  onEditar={() => {
+                    setSelectedVeiculo(veiculo);
+                    setVeiculoModalOpen(true);
+                  }}
+                  onApagar={() => {
+                    setVeiculoToDelete(veiculo);
+                    setVeiculoDeleteOpen(true);
+                  }}
+                  onMarcarRecuperado={handleMarcarRecuperado}
+                />
+              ))}
+            </div>
+          )}
+          {selectedVeiculo && selectedVeiculo.ativo !== false && !veiculoModalOpen && !veiculoDeleteOpen && (
             <div className={styles.detailBox} style={{ marginTop: '1rem' }}>
               <div className={shared.sectionHeader}>
                 <h3 className={styles.sectionTitle} style={{ margin: 0 }}>
@@ -1591,6 +1615,36 @@ export default function GastosEmpresa() {
               ['Fornecedor', getGastoEmpresaFornecedorLabel(hardDeleteTarget)],
               ['Valor', formatCurrency(getGastoEmpresaValor(hardDeleteTarget))],
               ['Data', hardDeleteTarget.data ? formatDate(hardDeleteTarget.data) : '—'],
+            ].map(([label, value]) => (
+              <div key={label} className={confirmStyles.detailRow}>
+                <span className={confirmStyles.detailLabel}>{label}:</span>
+                <span className={confirmStyles.detailValue}>{value}</span>
+              </div>
+            ))}
+          </div>
+        </ConfirmDialog>
+      )}
+
+      {veiculoToDelete && (
+        <ConfirmDialog
+          isOpen={veiculoDeleteOpen}
+          onClose={() => {
+            setVeiculoDeleteOpen(false);
+            setVeiculoToDelete(null);
+          }}
+          onConfirm={handleConfirmDeleteVeiculo}
+          title="Apagar este veículo?"
+          cancelLabel="Cancelar"
+          confirmLabel="Apagar veículo"
+        >
+          <p className={confirmStyles.message}>
+            O veículo deixa de aparecer em «Meus veículos» e nas escolhas de novos gastos. Os
+            lançamentos já associados mantêm-se.
+          </p>
+          <div className={confirmStyles.details}>
+            {[
+              ['Nome', veiculoToDelete.nome || '—'],
+              ['Modelo', veiculoToDelete.modelo || '—'],
             ].map(([label, value]) => (
               <div key={label} className={confirmStyles.detailRow}>
                 <span className={confirmStyles.detailLabel}>{label}:</span>

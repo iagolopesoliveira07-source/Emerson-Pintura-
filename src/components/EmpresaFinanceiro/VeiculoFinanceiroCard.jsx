@@ -32,6 +32,7 @@ export default function VeiculoFinanceiroCard({
   onOutro,
   onHistorico,
   onEditar,
+  onApagar,
   onMarcarRecuperado,
 }) {
   const prestacao = custos.prestacaoProgramada;
@@ -134,6 +135,11 @@ export default function VeiculoFinanceiroCard({
         <Button variant="secondary" size="sm" onClick={onOutro}>Outro gasto</Button>
         <Button variant="secondary" size="sm" onClick={onHistorico}>Histórico</Button>
         <Button variant="secondary" size="sm" onClick={onEditar}>Editar</Button>
+        {onApagar ? (
+          <Button variant="danger" size="sm" onClick={onApagar}>
+            Apagar
+          </Button>
+        ) : null}
       </div>
     </article>
   );

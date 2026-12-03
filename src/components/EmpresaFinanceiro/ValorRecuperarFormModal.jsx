@@ -83,7 +83,9 @@ export default function ValorRecuperarFormModal({ isOpen, onClose, item = null, 
             onChange={(e) => setForm((prev) => ({ ...prev, veiculoId: e.target.value }))}
           >
             <option value="">Nenhum</option>
-            {empresaVeiculos.map((veiculo) => (
+            {empresaVeiculos
+              .filter((veiculo) => veiculo && veiculo.ativo !== false)
+              .map((veiculo) => (
               <option key={veiculo.id} value={veiculo.id}>
                 {veiculo.nome}
               </option>
