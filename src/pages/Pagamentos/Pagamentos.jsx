@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, FileText } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import PageHeader from '../../components/PageHeader/PageHeader';
 import Button from '../../components/Button/Button';
 import Card from '../../components/Card/Card';
 import Table from '../../components/Table/Table';
 import PagamentoFormModal from '../../components/PagamentoForm/PagamentoFormModal';
+import ComprovativoPagamentoModal from '../../components/ComprovativoPagamento/ComprovativoPagamentoModal';
 import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog';
 import confirmStyles from '../../components/ConfirmDialog/ConfirmDialog.module.css';
 import { formToPagamentoPayload, buildPagamentoUpdate } from '../../utils/pagamentoForm';
@@ -22,13 +23,34 @@ import PeriodFilter from '../../components/PeriodFilter/PeriodFilter';
 import { usePeriodFilter } from '../../hooks/usePeriodFilter';
 import { filterByPeriod } from '../../utils/periodFilter';
 
+function findFechamentoForPagamento(pagamento, fechamentosPagamento = []) {
+  if (!pagamento || pagamento.tipo !== 'Pagamento a funcionário') return null;
+  if (pagamento.fechamentoPagamentoId) {
+    const byId = fechamentosPagamento.find((item) => item.id === pagamento.fechamentoPagamentoId);
+    if (byId) return byId;
+  }
+  return fechamentosPagamento.find((item) => item.pagamentoId === pagamento.id) || null;
+}
+
 export default function Pagamentos() {
   const [searchParams] = useSearchParams();
-  const { pagamentos, obras, addPagamento, updatePagamento, deletePagamento } = useApp();
+  const {
+    pagamentos,
+    obras,
+    diarias = [],
+    funcionarios = [],
+    fechamentosPagamento = [],
+    configuracoes,
+    addPagamento,
+    updatePagamento,
+    deletePagamento,
+    corrigirComprovativoPagamento,
+  } = useApp();
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selected, setSelected] = useState(null);
+  const [comprovativoFechamento, setComprovativoFechamento] = useState(null);
   const [successMessage, setSuccessMessage] = useState('');
   const [pesquisa, setPesquisa] = useState('');
   const period = usePeriodFilter();
@@ -63,6 +85,24 @@ export default function Pagamentos() {
       (a, b) => new Date(b.data || b.dataVencimento || b.createdAt) - new Date(a.data || a.dataVencimento || a.createdAt)
     );
   }, [pagamentos, period.range, pesquisa]);
+
+  const comprovativoLive = useMemo(() => {
+    if (!comprovativoFechamento?.id) return comprovativoFechamento;
+    return (
+      fechamentosPagamento.find((item) => item.id === comprovativoFechamento.id) ||
+      comprovativoFechamento
+    );
+  }, [comprovativoFechamento, fechamentosPagamento]);
+
+  const comprovativoValorDiaria = useMemo(() => {
+    if (!comprovativoLive) return null;
+    const funcionario = funcionarios.find(
+      (item) =>
+        item.id === comprovativoLive.funcionarioId ||
+        item.nome === comprovativoLive.funcionarioNome
+    );
+    return funcionario?.valorDiaria ?? null;
+  }, [comprovativoLive, funcionarios]);
 
   const recebimentos = visiblePagamentos.filter((p) => p.tipo === 'Recebimento de cliente');
   const pagamentosSaida = visiblePagamentos.filter((p) => p.tipo !== 'Recebimento de cliente');
@@ -131,28 +171,41 @@ export default function Pagamentos() {
       key: 'acoes',
       label: 'Ações',
       align: 'right',
-      render: (r) => (
-        <div className={shared.tableActions}>
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={Pencil}
-            onClick={() => {
-              setSelected(r);
-              setEditOpen(true);
-            }}
-          />
-          <Button
-            variant="danger"
-            size="sm"
-            icon={Trash2}
-            onClick={() => {
-              setSelected(r);
-              setDeleteOpen(true);
-            }}
-          />
-        </div>
-      ),
+      render: (r) => {
+        const fechamento = findFechamentoForPagamento(r, fechamentosPagamento);
+        return (
+          <div className={shared.tableActions}>
+            {fechamento ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={FileText}
+                onClick={() => setComprovativoFechamento(fechamento)}
+              >
+                Reabrir comprovativo
+              </Button>
+            ) : null}
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={Pencil}
+              onClick={() => {
+                setSelected(r);
+                setEditOpen(true);
+              }}
+            />
+            <Button
+              variant="danger"
+              size="sm"
+              icon={Trash2}
+              onClick={() => {
+                setSelected(r);
+                setDeleteOpen(true);
+              }}
+            />
+          </div>
+        );
+      },
     },
   ];
 
@@ -224,6 +277,22 @@ export default function Pagamentos() {
         pagamento={selected}
         obras={obras}
         onSubmit={handleEdit}
+      />
+
+      <ComprovativoPagamentoModal
+        isOpen={Boolean(comprovativoLive)}
+        onClose={() => setComprovativoFechamento(null)}
+        fechamento={comprovativoLive}
+        diarias={diarias}
+        empresaNome={configuracoes?.nomeEmpresa || 'Emerson Pinturas'}
+        funcionarioValorDiaria={comprovativoValorDiaria}
+        onCorrigir={(snapshot, observacao) => {
+          if (!comprovativoLive?.id) return;
+          const result = corrigirComprovativoPagamento(comprovativoLive.id, { snapshot, observacao });
+          if (result?.error) return;
+          if (result?.fechamento) setComprovativoFechamento(result.fechamento);
+          showSuccess('Pagamento corrigido. O comprovativo original foi preservado.');
+        }}
       />
 
       {selected && (
