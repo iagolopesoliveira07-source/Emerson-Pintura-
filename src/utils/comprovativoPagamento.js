@@ -6,6 +6,46 @@ import { isDiariaOff } from './diariaObraAlocacao';
 
 const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 
+/** Valor informativo por hora extra no topo do comprovativo (não altera o total pago). */
+export const VALOR_HORA_EXTRA_INFO = 10;
+
+function roundMoney(value) {
+  return Math.round((Number(value) || 0) * 100) / 100;
+}
+
+/**
+ * Diária fixa a mostrar no comprovativo.
+ * Preferência: valor explícito; senão valorDiaria das diárias do pagamento.
+ */
+export function resolveDiariaFixa({ diariaFixa, diarias = [], funcionarioValorDiaria } = {}) {
+  const explicit = Number(diariaFixa);
+  if (Number.isFinite(explicit) && explicit > 0) return roundMoney(explicit);
+
+  const counts = new Map();
+  (diarias || []).forEach((item) => {
+    if (item?.off) return;
+    const valor = Number(item?.valorDiaria);
+    if (!Number.isFinite(valor) || !(valor > 0)) return;
+    const key = roundMoney(valor);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  });
+  if (counts.size) {
+    let best = null;
+    let bestCount = -1;
+    counts.forEach((count, valor) => {
+      if (count > bestCount) {
+        best = valor;
+        bestCount = count;
+      }
+    });
+    if (best != null) return best;
+  }
+
+  const fromFunc = Number(funcionarioValorDiaria);
+  if (Number.isFinite(fromFunc) && fromFunc > 0) return roundMoney(fromFunc);
+  return null;
+}
+
 export function formatDataComprovativo(iso) {
   if (!iso) return '';
   const [year, month, day] = String(iso).slice(0, 10).split('-');
@@ -25,10 +65,6 @@ export function weekdayCurto(iso) {
   const [year, month, day] = String(iso).slice(0, 10).split('-').map(Number);
   if (!year || !month || !day) return '';
   return DIAS_CURTOS[new Date(year, month - 1, day).getDay()] || '';
-}
-
-function roundMoney(value) {
-  return Math.round((Number(value) || 0) * 100) / 100;
 }
 
 function chaveLinha(item) {
@@ -279,12 +315,19 @@ export function buildComprovativoSnapshot({
   dataPagamento,
   empresaNome = 'Emerson Pinturas',
   diasOff = [],
+  diariaFixa = null,
+  funcionarioValorDiaria = null,
 }) {
   const pagas = preview.diariasSelecionadas || preview.diariasPendentes || [];
   const idsPagas = new Set(pagas.map((item) => item.id));
   const diarias = [...pagas, ...diasOff.filter((item) => !idsPagas.has(item.id))].map(snapshotDiariaLinha);
   const periodo = periodoDasDiarias(diarias);
   const ajustes = buildAjustesComprovativo(preview);
+  const diariaFixaResolvida = resolveDiariaFixa({
+    diariaFixa,
+    diarias,
+    funcionarioValorDiaria,
+  });
   return {
     versao: 2,
     geradoEm: new Date().toISOString(),
@@ -294,6 +337,8 @@ export function buildComprovativoSnapshot({
     periodoInicio: periodo.inicio,
     periodoFim: periodo.fim,
     status: 'Pago',
+    diariaFixa: diariaFixaResolvida,
+    valorHoraExtra: VALOR_HORA_EXTRA_INFO,
     diarias,
     semanas: groupDiariasPorSemana(diarias),
     subtotalDiarias: roundMoney(preview.totalDiarias || 0),
@@ -417,6 +462,10 @@ function reconstructFromFechamento(fechamento, diarias = []) {
   }
 
   const periodo = periodoDasDiarias(linhas);
+  const diariaFixa = resolveDiariaFixa({
+    diariaFixa: fechamento.diariaFixa ?? fechamento.comprovativoSnapshot?.diariaFixa,
+    diarias: linhas,
+  });
   return {
     versao: 1,
     reconstruido: true,
@@ -427,6 +476,8 @@ function reconstructFromFechamento(fechamento, diarias = []) {
     periodoInicio: periodo.inicio || fechamento.periodoInicio || '',
     periodoFim: periodo.fim || fechamento.periodoFim || '',
     status: fechamento.status || 'Pago',
+    diariaFixa,
+    valorHoraExtra: VALOR_HORA_EXTRA_INFO,
     diarias: linhas,
     semanas: groupDiariasPorSemana(linhas),
     subtotalDiarias: roundMoney(fechamento.totalDiarias || 0),
@@ -542,8 +593,16 @@ export function getComprovativoPagamento(fechamento, { diarias = [], empresaNome
     : reconstructFromFechamento(fechamento, diarias);
   const snapshot = fechamento.corrigidoEm ? base : completarMensagemFechamento(base, fechamento);
   if (empresaNome && !fechamento.comprovativoSnapshot) snapshot.empresaNome = empresaNome;
+  const diariaFixa = resolveDiariaFixa({
+    diariaFixa: snapshot.diariaFixa,
+    diarias: snapshot.diarias,
+  });
   return {
     ...snapshot,
+    diariaFixa,
+    valorHoraExtra: Number(snapshot.valorHoraExtra) > 0
+      ? roundMoney(snapshot.valorHoraExtra)
+      : VALOR_HORA_EXTRA_INFO,
     totalPago: roundMoney(
       fechamento.comprovativoSnapshot?.totalPago ?? fechamento.totalPago ?? snapshot.totalPago ?? 0
     ),
@@ -641,6 +700,18 @@ export function buildComprovativoTexto(comprovativo) {
   linhas.push('Resumo de Pagamento');
   linhas.push('');
   linhas.push(`Funcionário: ${comprovativo.funcionarioNome}`);
+  const diariaFixa = resolveDiariaFixa({
+    diariaFixa: comprovativo.diariaFixa,
+    diarias: comprovativo.diarias,
+  });
+  if (diariaFixa != null) {
+    linhas.push(`Diária fixa: ${formatCurrency(diariaFixa)}`);
+  }
+  const valorHoraExtra =
+    Number(comprovativo.valorHoraExtra) > 0
+      ? Number(comprovativo.valorHoraExtra)
+      : VALOR_HORA_EXTRA_INFO;
+  linhas.push(`Hora extra: +${formatCurrency(valorHoraExtra)}`);
   if (comprovativo.periodoInicio || comprovativo.periodoFim) {
     linhas.push(
       `Período: ${formatDataComprovativo(comprovativo.periodoInicio)} a ${formatDataComprovativo(comprovativo.periodoFim)}`
@@ -845,6 +916,22 @@ function renderComprovativoPrintHtml(comprovativo) {
       <p class="empresa">${escapeHtml(empresa)}</p>
       <h1>Pagamento do funcionário</h1>
       <p class="meta"><strong>${escapeHtml(comprovativo.funcionarioNome || '')}</strong></p>
+      ${(() => {
+        const diariaFixa = resolveDiariaFixa({
+          diariaFixa: comprovativo.diariaFixa,
+          diarias: comprovativo.diarias,
+        });
+        return diariaFixa != null
+          ? `<p class="meta">Diária fixa: ${escapeHtml(formatCurrency(diariaFixa))}</p>`
+          : '';
+      })()}
+      <p class="meta">Hora extra: +${escapeHtml(
+        formatCurrency(
+          Number(comprovativo.valorHoraExtra) > 0
+            ? comprovativo.valorHoraExtra
+            : VALOR_HORA_EXTRA_INFO
+        )
+      )}</p>
       ${periodo ? `<p class="meta">Período: ${escapeHtml(periodo)}</p>` : ''}
       ${comprovativo.dataPagamento ? `<p class="meta">Pago em ${escapeHtml(formatDataComprovativo(comprovativo.dataPagamento))}</p>` : ''}
       ${diariasHtml}

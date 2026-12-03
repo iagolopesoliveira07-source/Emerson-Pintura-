@@ -5,6 +5,8 @@ import {
   formatDiariaLinha,
   formatAdiantamentoLinha,
   getComprovativoSecoes,
+  resolveDiariaFixa,
+  VALOR_HORA_EXTRA_INFO,
 } from '../../utils/comprovativoPagamento';
 import { formatCurrency } from '../../utils/formatters';
 import styles from './ComprovativoPagamento.module.css';
@@ -29,6 +31,14 @@ export default function ComprovativoPagamentoView({ comprovativo, compact = fals
     comprovativo.periodoInicio || comprovativo.periodoFim
       ? `${formatDataComprovativo(comprovativo.periodoInicio)} a ${formatDataComprovativo(comprovativo.periodoFim)}`
       : '';
+  const diariaFixa = resolveDiariaFixa({
+    diariaFixa: comprovativo.diariaFixa,
+    diarias: comprovativo.diarias,
+  });
+  const valorHoraExtra =
+    Number(comprovativo.valorHoraExtra) > 0
+      ? Number(comprovativo.valorHoraExtra)
+      : VALOR_HORA_EXTRA_INFO;
 
   return (
     <article className={`${styles.sheet} ${compact ? styles.compact : ''}`}>
@@ -45,6 +55,16 @@ export default function ComprovativoPagamentoView({ comprovativo, compact = fals
             <strong>{comprovativo.funcionarioNome}</strong>
           </p>
         ) : null}
+        {diariaFixa != null ? (
+          <p>
+            <span>Diária fixa</span>
+            <strong>{formatCurrency(diariaFixa)}</strong>
+          </p>
+        ) : null}
+        <p>
+          <span>Hora extra</span>
+          <strong className={styles.horaExtra}>+{formatCurrency(valorHoraExtra)}</strong>
+        </p>
         {periodo ? (
           <p>
             <span>Período</span>

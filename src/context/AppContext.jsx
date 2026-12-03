@@ -1091,6 +1091,8 @@ export function AppProvider({ children }) {
         preview,
         dataPagamento: data,
         empresaNome: state.configuracoes?.nomeEmpresa || 'Emerson Pinturas',
+        diariaFixa: funcionario.valorDiaria,
+        funcionarioValorDiaria: funcionario.valorDiaria,
         diasOff: getDiasOffDoFechamento(
           state.diarias,
           payload.funcionarioId,
