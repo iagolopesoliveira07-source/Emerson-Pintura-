@@ -18,6 +18,7 @@ import styles from './FechamentoPagamento.module.css';
 import { HELP } from '../../utils/helpTexts';
 import HelpTip from '../HelpTip/HelpTip';
 import confirmStyles from '../ConfirmDialog/ConfirmDialog.module.css';
+import { VALOR_HORA_EXTRA_INFO } from '../../utils/comprovativoPagamento';
 
 export default function FecharPagamentoModal({
   isOpen,
@@ -304,6 +305,24 @@ export default function FecharPagamentoModal({
         </FormActions>
       }
     >
+      <div className={styles.infoText} style={{ marginTop: 0 }}>
+        <div>
+          <strong>Funcionário:</strong> {funcionario.nome}
+        </div>
+        {Number(funcionario.valorDiaria) > 0 ? (
+          <div>
+            <strong>Diária fixa:</strong> {formatCurrency(funcionario.valorDiaria)}
+          </div>
+        ) : null}
+        <div>
+          <strong>Hora extra:</strong> +{formatCurrency(VALOR_HORA_EXTRA_INFO)}
+        </div>
+        <p style={{ margin: '0.35rem 0 0' }}>
+          O valor das horas extras continua a ser definido em «Acréscimo / horas extras».
+          Esta informação é só de referência e não altera o total a pagar.
+        </p>
+      </div>
+
       <div className={styles.tipoGroup}>
         {[
           TIPO_PAGAMENTO.SEMANAL,
