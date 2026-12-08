@@ -20,9 +20,7 @@ import { formatCurrency, formatDate } from '../../utils/formatters';
 import { HELP } from '../../utils/helpTexts';
 import shared from '../shared.module.css';
 import PeriodFilter from '../../components/PeriodFilter/PeriodFilter';
-import ResumoFinanceiroPeriodo from '../../components/ResumoFinanceiroPeriodo/ResumoFinanceiroPeriodo';
 import { usePeriodFilter } from '../../hooks/usePeriodFilter';
-import { useResumoFinanceiroPeriodo } from '../../hooks/useResumoFinanceiroPeriodo';
 import { filterByPeriod } from '../../utils/periodFilter';
 
 function findFechamentoForPagamento(pagamento, fechamentosPagamento = []) {
@@ -39,8 +37,6 @@ export default function Pagamentos() {
   const {
     pagamentos,
     obras,
-    gastos = [],
-    gastosEmpresa = [],
     diarias = [],
     funcionarios = [],
     fechamentosPagamento = [],
@@ -112,16 +108,6 @@ export default function Pagamentos() {
   const pagamentosSaida = visiblePagamentos.filter((p) => p.tipo !== 'Recebimento de cliente');
   const totalRecebido = recebimentos.reduce((sum, p) => sum + getValorRecebidoPagamento(p), 0);
   const totalPago = pagamentosSaida.reduce((sum, p) => sum + (p.valor || 0), 0);
-
-  const { resumoEmpresa, pagoFuncionariosRegistado, orcamentosPeriodo } = useResumoFinanceiroPeriodo({
-    obras,
-    gastos,
-    gastosEmpresa,
-    diarias,
-    pagamentos,
-    funcionarios,
-    range: period.range,
-  });
 
   const showSuccess = (message) => {
     setSuccessMessage(message);
@@ -260,14 +246,6 @@ export default function Pagamentos() {
         onCustomInicioChange={period.setCustomInicio}
         onCustomFimChange={period.setCustomFim}
         label={period.label}
-      />
-
-      <ResumoFinanceiroPeriodo
-        resumoEmpresa={resumoEmpresa}
-        orcamentosPeriodo={orcamentosPeriodo}
-        pagoFuncionariosRegistado={pagoFuncionariosRegistado}
-        periodLabel={period.label}
-        idPrefix="pagamentos-resumo"
       />
 
       <div className={shared.tableScroll}>

@@ -27,7 +27,7 @@ const EMPTY_ORCAMENTOS = {
 };
 
 /**
- * Totais da empresa num período — partilhados pelo Dashboard e Pagamentos.
+ * Totais da empresa num período — usados no Dashboard (Contas do período).
  * Só lê dados; não grava nem altera storage.
  */
 export function useResumoFinanceiroPeriodo({
