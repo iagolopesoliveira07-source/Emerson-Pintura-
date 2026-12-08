@@ -118,6 +118,8 @@ export function buildResultadoInternoEmpresa({
   const reembolsos = [];
   const gastosLinhas = [];
   let custoFuncionarios = 0;
+  let gastosObras = 0;
+  let gastosEmpresaPeriodo = 0;
   let despesasEmpresa = 0;
   const porObra = new Map();
 
@@ -239,7 +241,9 @@ export function buildResultadoInternoEmpresa({
         valor,
         descricao: gasto.descricao || gasto.categoria || 'Gasto',
         natureza: 'despesa',
+        origem: 'obras',
       });
+      gastosObras = roundMoney(gastosObras + valor);
       despesasEmpresa = roundMoney(despesasEmpresa + valor);
       obraRow(obra).gastos = roundMoney(obraRow(obra).gastos + valor);
     });
@@ -259,7 +263,9 @@ export function buildResultadoInternoEmpresa({
         valor,
         descricao: gasto.descricao || gasto.categoria || 'Gasto da empresa',
         natureza: 'despesa',
+        origem: 'empresa',
       });
+      gastosEmpresaPeriodo = roundMoney(gastosEmpresaPeriodo + valor);
       despesasEmpresa = roundMoney(despesasEmpresa + valor);
       obraRow(null, true).gastos = roundMoney(obraRow(null, true).gastos + valor);
     });
@@ -294,6 +300,8 @@ export function buildResultadoInternoEmpresa({
   const reembolsosEmerson = roundMoney(reembolsos.reduce((sum, item) => sum + item.valor, 0));
   const parceriaPendente = roundMoney(pendentes.reduce((sum, item) => sum + item.valor, 0));
   custoFuncionarios = roundMoney(custoFuncionarios);
+  gastosObras = roundMoney(gastosObras);
+  gastosEmpresaPeriodo = roundMoney(gastosEmpresaPeriodo);
   despesasEmpresa = roundMoney(despesasEmpresa);
   const gastosInternos = roundMoney(custoFuncionarios + despesasEmpresa);
   const resultadoInterno = roundMoney(entradasNormais - gastosInternos + parteEmerson);
@@ -312,6 +320,8 @@ export function buildResultadoInternoEmpresa({
     reembolsosEmerson,
     parceriaPendente,
     custoFuncionarios,
+    gastosObras,
+    gastosEmpresaPeriodo,
     despesasEmpresa,
     gastosInternos,
     resultadoInterno,

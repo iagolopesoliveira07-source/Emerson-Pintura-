@@ -117,3 +117,14 @@
 .orcamentosHighlight dd {
   color: var(--color-primary-dark);
 }
+
+.todasContasBox {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem 1.1rem 1.15rem;
+  background: color-mix(in srgb, var(--color-success) 7%, var(--color-bg-card));
+  border: 1px solid color-mix(in srgb, var(--color-success) 30%, var(--color-border));
+  border-radius: var(--radius-md);
+  min-width: 0;
+}

@@ -133,6 +133,8 @@ export default function Pagamentos() {
         entradasNormais: 0,
         parteEmerson: 0,
         custoFuncionarios: 0,
+        gastosObras: 0,
+        gastosEmpresaPeriodo: 0,
         despesasEmpresa: 0,
         gastosInternos: 0,
         resultadoInterno: 0,
@@ -399,6 +401,44 @@ export default function Pagamentos() {
             <div className={styles.orcamentosItem}>
               <dt>Já recebido destas obras</dt>
               <dd>{formatCurrency(orcamentosPeriodo.valorRecebido)}</dd>
+            </div>
+            <div className={`${styles.orcamentosItem} ${styles.orcamentosHighlight}`}>
+              <dt>Ainda a receber</dt>
+              <dd>{formatCurrency(orcamentosPeriodo.valorAReceber)}</dd>
+            </div>
+          </dl>
+        </aside>
+
+        <aside className={styles.todasContasBox} aria-labelledby="todas-contas-title">
+          <div className={styles.orcamentosHeader}>
+            <h3 id="todas-contas-title" className={styles.orcamentosTitle}>
+              <span>Todas as contas do período</span>
+              <HelpTip text={HELP.todasContasPeriodo.caixa} />
+            </h3>
+            <p className={styles.orcamentosLead}>
+              Totais juntos no período selecionado — custos, orçamentos, recebido e a receber.
+            </p>
+          </div>
+          <dl className={styles.orcamentosGrid}>
+            <div className={styles.orcamentosItem}>
+              <dt>Custos de materiais</dt>
+              <dd>{formatCurrency(resumoEmpresa.gastosObras)}</dd>
+            </div>
+            <div className={styles.orcamentosItem}>
+              <dt>Diárias dos funcionários</dt>
+              <dd>{formatCurrency(resumoEmpresa.custoFuncionarios)}</dd>
+            </div>
+            <div className={styles.orcamentosItem}>
+              <dt>Gastos da empresa</dt>
+              <dd>{formatCurrency(resumoEmpresa.gastosEmpresaPeriodo)}</dd>
+            </div>
+            <div className={styles.orcamentosItem}>
+              <dt>Orçamentos feitos</dt>
+              <dd>{formatCurrency(orcamentosPeriodo.valorOrcamentado)}</dd>
+            </div>
+            <div className={styles.orcamentosItem}>
+              <dt>Dinheiro recebido</dt>
+              <dd>{formatCurrency(resumoEmpresa.entradasReais)}</dd>
             </div>
             <div className={`${styles.orcamentosItem} ${styles.orcamentosHighlight}`}>
               <dt>Ainda a receber</dt>

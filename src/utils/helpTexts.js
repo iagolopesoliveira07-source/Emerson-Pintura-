@@ -61,6 +61,10 @@ export const HELP = {
     caixa:
       'Soma dos orçamentos/obras registados neste período (pela data de criação). Mostra o trabalho contratado mesmo quando o pagamento entra noutros meses. Não altera o lucro nem o dinheiro recebido.',
   },
+  todasContasPeriodo: {
+    caixa:
+      'Junta no mesmo sítio os totais do período: custos de materiais (gastos das obras), diárias, gastos da empresa, valor dos orçamentos feitos, dinheiro recebido e ainda a receber. Usa os mesmos cálculos do resumo e da caixa de orçamentos — não grava nem altera dados.',
+  },
   relatorio: {
     resultadoPeriodo:
       'Resultado interno do período: recebimentos reais das obras da Emerson, mais a parte dela nos Acertos concluídos, menos os gastos da empresa. Não inclui o valor do orçamento nem a parte dos parceiros.',
