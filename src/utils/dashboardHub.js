@@ -3,14 +3,10 @@ import {
   HardHat,
   Users,
   Building2,
-  TrendingUp,
-  BarChart3,
   CalendarDays,
   CreditCard,
 } from 'lucide-react';
 import { formatCurrency, getTodayISO } from './formatters';
-import { getPeriodRange } from './periodFilter';
-import { buildResultadoInternoEmpresa } from './resultadoInternoEmpresa';
 import { countObrasByStatus } from './obraStatus';
 import { isDiariaPendente } from './fechamentoPagamentoCalculations';
 import { isDiariaDeParceiro } from './funcionarioTipo';
@@ -18,13 +14,12 @@ import { getGastoEmpresaValor, getCompromissosEmpresa } from './gastoEmpresaCalc
 import { getYearMonth, listViaVerdePorConferir } from './empresaFinanceiroCalculations';
 import { buildAgendaProgramadas } from './despesasProgramadasAgenda';
 
+/* Lucros e Relatórios retirados do hub 2027 — rotas e cálculos mantêm-se. */
 export const HUB_ITEMS = [
   { id: 'visao', path: '/', label: 'Visão Geral', icon: LayoutDashboard, end: true },
   { id: 'obras', path: '/obras', label: 'Obras', icon: HardHat },
   { id: 'funcionarios', path: '/funcionarios', label: 'Funcionários', icon: Users },
   { id: 'gastos-empresa', path: '/gastos-empresa', label: 'Gastos da Empresa', icon: Building2 },
-  { id: 'lucros', path: '/lucros', label: 'Lucros', icon: TrendingUp },
-  { id: 'relatorios', path: '/relatorios', label: 'Relatórios', icon: BarChart3 },
   { id: 'diarias', path: '/diarias', label: 'Diárias', icon: CalendarDays },
   { id: 'pagamentos', path: '/pagamentos', label: 'Pagamentos', icon: CreditCard },
 ];
@@ -48,10 +43,7 @@ export function buildHubSummaries({
   funcionarios = [],
   diarias = [],
   fechamentosPagamento = [],
-  gastos = [],
   gastosEmpresa = [],
-  pagamentos = [],
-  configuracoes = {},
 } = {}) {
   try {
     const obrasAtivas = countObrasByStatus(obras, 'Em andamento');
@@ -59,15 +51,6 @@ export function buildHubSummaries({
       (item) => isDiariaPendente(item, fechamentosPagamento) && !isDiariaDeParceiro(item, funcionarios)
     ).length;
     const gastosMesEmpresa = totalGastosEmpresaNoMes(gastosEmpresa);
-    const interno = buildResultadoInternoEmpresa({
-      obras,
-      gastos,
-      gastosEmpresa,
-      diarias,
-      pagamentos,
-      funcionarios,
-      range: getPeriodRange('este_mes'),
-    });
 
     return {
       visao: 'Painel da empresa',
@@ -79,8 +62,6 @@ export function buildHubSummaries({
             : `${diariasPendentes} diárias pendentes`
           : `${(funcionarios || []).filter((item) => item && item.estado === 'Ativo').length} activos`,
       'gastos-empresa': `Gastos do mês · ${formatCurrency(gastosMesEmpresa)}`,
-      lucros: `Resultado interno · ${formatCurrency(interno.resultadoInterno)}`,
-      relatorios: 'Analisar empresa →',
       diarias: diariasPendentes > 0 ? `${diariasPendentes} por pagar` : 'Registar diárias',
       pagamentos: 'Receber e pagar',
     };
@@ -91,8 +72,6 @@ export function buildHubSummaries({
       obras: 'Obras',
       funcionarios: 'Funcionários',
       'gastos-empresa': 'Gastos da empresa',
-      lucros: 'Lucros',
-      relatorios: 'Analisar empresa →',
       diarias: 'Diárias',
       pagamentos: 'Receber e pagar',
     };

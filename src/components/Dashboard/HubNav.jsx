@@ -12,10 +12,7 @@ export default function HubNav() {
     funcionarios,
     diarias,
     fechamentosPagamento = [],
-    gastos,
     gastosEmpresa = [],
-    pagamentos,
-    configuracoes,
   } = useApp();
 
   const summaries = useMemo(
@@ -25,12 +22,9 @@ export default function HubNav() {
         funcionarios,
         diarias,
         fechamentosPagamento,
-        gastos,
         gastosEmpresa,
-        pagamentos,
-        configuracoes,
       }),
-    [obras, funcionarios, diarias, fechamentosPagamento, gastos, gastosEmpresa, pagamentos, configuracoes]
+    [obras, funcionarios, diarias, fechamentosPagamento, gastosEmpresa]
   );
 
   useEffect(() => {

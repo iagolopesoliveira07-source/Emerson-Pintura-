@@ -1,7 +1,7 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
+  gap: 1.25rem;
   padding: 1.25rem 1.35rem 1.4rem;
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
@@ -14,6 +14,8 @@
   flex-direction: column;
   gap: 0.35rem;
   min-width: 0;
+  padding-bottom: 0.15rem;
+  border-bottom: 1px solid var(--color-border-light, var(--color-border));
 }
 
 .titleRow {
@@ -35,10 +37,14 @@
 
 .periodLabel {
   margin: 0;
+  padding: 0.2rem 0.55rem;
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg));
+  border: 1px solid color-mix(in srgb, var(--color-primary) 22%, var(--color-border));
+  border-radius: var(--radius-sm, 6px);
 }
 
 .lead {
@@ -48,20 +54,42 @@
   color: var(--color-text-muted);
 }
 
-.destaqueGrid {
+.bloco,
+.blocoResultado {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.blocoTitle {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.entradasGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
   min-width: 0;
 }
 
-@media (min-width: 960px) {
-  .destaqueGrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+.resultadosGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  min-width: 0;
 }
 
-.destaque {
+.destaque,
+.resultadoCard {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -70,6 +98,10 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-bg);
+}
+
+.resultadoPrincipal {
+  padding: 1rem 1.05rem;
 }
 
 .destaqueRecebido {
@@ -92,6 +124,25 @@
   background: color-mix(in srgb, var(--color-danger) 8%, var(--color-bg));
 }
 
+.resultadoBadge,
+.resultadoBadgeMuted {
+  align-self: flex-start;
+  margin-bottom: 0.15rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.resultadoBadge {
+  color: var(--color-primary-dark);
+}
+
+.resultadoBadgeMuted {
+  color: var(--color-text-muted);
+}
+
 .destaqueLabel {
   display: inline-flex;
   align-items: center;
@@ -101,7 +152,8 @@
   color: var(--color-text-muted);
 }
 
-.destaqueValue {
+.destaqueValue,
+.resultadoValue {
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.2;
@@ -110,36 +162,23 @@
   overflow-wrap: anywhere;
 }
 
-.destaqueLucro .destaqueValue {
+.resultadoPrincipal .resultadoValue {
+  font-size: 1.45rem;
+}
+
+.destaqueLucro .destaqueValue,
+.destaqueLucro .resultadoValue {
   color: var(--color-success);
 }
 
-.destaquePrejuizo .destaqueValue {
+.destaquePrejuizo .destaqueValue,
+.destaquePrejuizo .resultadoValue {
   color: var(--color-danger);
 }
 
 .destaqueHint {
   font-size: 0.72rem;
   line-height: 1.35;
-  color: var(--color-text-muted);
-}
-
-.bloco {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.blocoTitle {
-  margin: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--color-text-muted);
 }
 
@@ -196,11 +235,14 @@
 }
 
 @media (max-width: 720px) {
-  .destaqueGrid {
+  .entradasGrid,
+  .resultadosGrid {
     grid-template-columns: 1fr;
   }
 
-  .destaqueValue {
-    font-size: 1.15rem;
+  .destaqueValue,
+  .resultadoValue,
+  .resultadoPrincipal .resultadoValue {
+    font-size: 1.2rem;
   }
 }

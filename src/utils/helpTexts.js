@@ -67,7 +67,7 @@ export const HELP = {
   },
   contasPeriodo: {
     caixa:
-      'Visão das contas da empresa no período: recebido, a receber, pago, materiais, diárias, gastos, orçamentos e os dois resultados (só com recebido e incluindo ainda a receber). O filtro de período controla todos os valores. Só no Dashboard. Não grava nem altera dados.',
+      'Resumo da empresa no período, em três blocos: entradas (já recebido / ainda a receber), resultado (só caixa e incluindo a receber), depois saídas e orçamentos. O filtro de período controla todos os valores. Só no Dashboard. Não grava nem altera dados.',
   },
   relatorio: {
     resultadoPeriodo:

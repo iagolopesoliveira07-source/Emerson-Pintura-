@@ -7,8 +7,6 @@ import {
   Receipt,
   CreditCard,
   AlertCircle,
-  TrendingUp,
-  BarChart3,
   Settings,
   LogOut,
   Percent,
@@ -19,6 +17,7 @@ import { useAuth } from '../../context/AuthContext';
 import Logo from '../Logo/Logo';
 import styles from './Sidebar.module.css';
 
+/* Relatórios e Lucros retirados do menu 2027 — páginas e dados mantêm-se. */
 const NAV_ITEMS = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/obras', label: 'Obras', icon: HardHat },
@@ -29,8 +28,6 @@ const NAV_ITEMS = [
   { path: '/iva', label: 'Controle de IVA', icon: Percent },
   { path: '/pagamentos', label: 'Pagamentos', icon: CreditCard },
   { path: '/devedores', label: 'Devedores', icon: AlertCircle },
-  { path: '/relatorios', label: 'Relatórios', icon: BarChart3 },
-  { path: '/lucros', label: 'Lucros', icon: TrendingUp },
   { path: '/configuracoes', label: 'Configurações', icon: Settings },
 ];
 
