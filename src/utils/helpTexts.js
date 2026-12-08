@@ -57,6 +57,10 @@ export const HELP = {
     recebido: 'Dinheiro que efetivamente entrou.',
     aReceber: 'Valor que ainda está pendente.',
   },
+  orcamentosPeriodo: {
+    caixa:
+      'Soma dos orçamentos/obras registados neste período (pela data de criação). Mostra o trabalho contratado mesmo quando o pagamento entra noutros meses. Não altera o lucro nem o dinheiro recebido.',
+  },
   relatorio: {
     resultadoPeriodo:
       'Resultado interno do período: recebimentos reais das obras da Emerson, mais a parte dela nos Acertos concluídos, menos os gastos da empresa. Não inclui o valor do orçamento nem a parte dos parceiros.',
