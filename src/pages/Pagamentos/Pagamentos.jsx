@@ -18,12 +18,14 @@ import {
 } from '../../utils/debtCalculations';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { HELP } from '../../utils/helpTexts';
+import { buildOrcamentosPeriodoResumo } from '../../utils/orcamentosPeriodo';
 import { buildResultadoInternoEmpresa } from '../../utils/resultadoInternoEmpresa';
 import shared from '../shared.module.css';
 import PeriodFilter from '../../components/PeriodFilter/PeriodFilter';
 import { usePeriodFilter } from '../../hooks/usePeriodFilter';
 import { filterByPeriod } from '../../utils/periodFilter';
 import styles from './Pagamentos.module.css';
+import HelpTip from '../../components/HelpTip/HelpTip';
 
 function findFechamentoForPagamento(pagamento, fechamentosPagamento = []) {
   if (!pagamento || pagamento.tipo !== 'Pagamento a funcionário') return null;
@@ -146,6 +148,26 @@ export default function Pagamentos() {
       period.range
     ).reduce((sum, p) => sum + (Number(p.valor) || 0), 0);
   }, [pagamentos, period.range]);
+
+  const orcamentosPeriodo = useMemo(() => {
+    try {
+      return buildOrcamentosPeriodoResumo({
+        obras,
+        pagamentos,
+        range: period.range,
+      });
+    } catch (err) {
+      console.error('[pagamentos] Falha ao calcular orçamentos do período', err);
+      return {
+        quantidade: 0,
+        valorOrcamentado: 0,
+        valorAtualizado: 0,
+        valorRecebido: 0,
+        valorAReceber: 0,
+        temExtras: false,
+      };
+    }
+  }, [obras, pagamentos, period.range]);
 
   const showSuccess = (message) => {
     setSuccessMessage(message);
@@ -345,6 +367,45 @@ export default function Pagamentos() {
             sem Acerto — entram na movimentação, não no lucro.
           </p>
         ) : null}
+
+        <aside className={styles.orcamentosBox} aria-labelledby="orcamentos-periodo-title">
+          <div className={styles.orcamentosHeader}>
+            <h3 id="orcamentos-periodo-title" className={styles.orcamentosTitle}>
+              <span>Orçamentos e obras do período</span>
+              <HelpTip text={HELP.orcamentosPeriodo.caixa} />
+            </h3>
+            <p className={styles.orcamentosLead}>
+              Trabalho contratado neste período — independente de quando o pagamento entra.
+            </p>
+          </div>
+          <dl className={styles.orcamentosGrid}>
+            <div className={styles.orcamentosItem}>
+              <dt>Orçamentos feitos</dt>
+              <dd>
+                {orcamentosPeriodo.quantidade}{' '}
+                {orcamentosPeriodo.quantidade === 1 ? 'obra' : 'obras'}
+              </dd>
+            </div>
+            <div className={styles.orcamentosItem}>
+              <dt>Valor orçamentado</dt>
+              <dd>{formatCurrency(orcamentosPeriodo.valorOrcamentado)}</dd>
+            </div>
+            {orcamentosPeriodo.temExtras ? (
+              <div className={styles.orcamentosItem}>
+                <dt>Valor atualizado (com extras)</dt>
+                <dd>{formatCurrency(orcamentosPeriodo.valorAtualizado)}</dd>
+              </div>
+            ) : null}
+            <div className={styles.orcamentosItem}>
+              <dt>Já recebido destas obras</dt>
+              <dd>{formatCurrency(orcamentosPeriodo.valorRecebido)}</dd>
+            </div>
+            <div className={`${styles.orcamentosItem} ${styles.orcamentosHighlight}`}>
+              <dt>Ainda a receber</dt>
+              <dd>{formatCurrency(orcamentosPeriodo.valorAReceber)}</dd>
+            </div>
+          </dl>
+        </aside>
       </section>
 
       <div className={shared.tableScroll}>
