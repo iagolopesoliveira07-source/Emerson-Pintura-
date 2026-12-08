@@ -18,14 +18,12 @@ import {
 } from '../../utils/debtCalculations';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { HELP } from '../../utils/helpTexts';
-import { buildOrcamentosPeriodoResumo } from '../../utils/orcamentosPeriodo';
-import { buildResultadoInternoEmpresa } from '../../utils/resultadoInternoEmpresa';
 import shared from '../shared.module.css';
 import PeriodFilter from '../../components/PeriodFilter/PeriodFilter';
+import ResumoFinanceiroPeriodo from '../../components/ResumoFinanceiroPeriodo/ResumoFinanceiroPeriodo';
 import { usePeriodFilter } from '../../hooks/usePeriodFilter';
+import { useResumoFinanceiroPeriodo } from '../../hooks/useResumoFinanceiroPeriodo';
 import { filterByPeriod } from '../../utils/periodFilter';
-import styles from './Pagamentos.module.css';
-import HelpTip from '../../components/HelpTip/HelpTip';
 
 function findFechamentoForPagamento(pagamento, fechamentosPagamento = []) {
   if (!pagamento || pagamento.tipo !== 'Pagamento a funcionário') return null;
@@ -115,61 +113,15 @@ export default function Pagamentos() {
   const totalRecebido = recebimentos.reduce((sum, p) => sum + getValorRecebidoPagamento(p), 0);
   const totalPago = pagamentosSaida.reduce((sum, p) => sum + (p.valor || 0), 0);
 
-  const resumoEmpresa = useMemo(() => {
-    try {
-      return buildResultadoInternoEmpresa({
-        obras,
-        gastos,
-        gastosEmpresa,
-        diarias,
-        pagamentos,
-        funcionarios,
-        range: period.range,
-      });
-    } catch (err) {
-      console.error('[pagamentos] Falha ao calcular o resumo da empresa', err);
-      return {
-        entradasReais: 0,
-        entradasNormais: 0,
-        parteEmerson: 0,
-        custoFuncionarios: 0,
-        gastosObras: 0,
-        gastosEmpresaPeriodo: 0,
-        despesasEmpresa: 0,
-        gastosInternos: 0,
-        resultadoInterno: 0,
-        isLucro: true,
-        parceriaPendente: 0,
-      };
-    }
-  }, [obras, gastos, gastosEmpresa, diarias, pagamentos, funcionarios, period.range]);
-
-  const pagoFuncionariosRegistado = useMemo(() => {
-    return filterByPeriod(
-      (pagamentos || []).filter((p) => p && p.tipo === 'Pagamento a funcionário'),
-      period.range
-    ).reduce((sum, p) => sum + (Number(p.valor) || 0), 0);
-  }, [pagamentos, period.range]);
-
-  const orcamentosPeriodo = useMemo(() => {
-    try {
-      return buildOrcamentosPeriodoResumo({
-        obras,
-        pagamentos,
-        range: period.range,
-      });
-    } catch (err) {
-      console.error('[pagamentos] Falha ao calcular orçamentos do período', err);
-      return {
-        quantidade: 0,
-        valorOrcamentado: 0,
-        valorAtualizado: 0,
-        valorRecebido: 0,
-        valorAReceber: 0,
-        temExtras: false,
-      };
-    }
-  }, [obras, pagamentos, period.range]);
+  const { resumoEmpresa, pagoFuncionariosRegistado, orcamentosPeriodo } = useResumoFinanceiroPeriodo({
+    obras,
+    gastos,
+    gastosEmpresa,
+    diarias,
+    pagamentos,
+    funcionarios,
+    range: period.range,
+  });
 
   const showSuccess = (message) => {
     setSuccessMessage(message);
@@ -310,143 +262,13 @@ export default function Pagamentos() {
         label={period.label}
       />
 
-      <section className={styles.resumoEmpresa} aria-labelledby="resumo-empresa-title">
-        <div className={styles.resumoHeader}>
-          <h2 id="resumo-empresa-title" className={styles.resumoTitle}>
-            Resumo financeiro da empresa
-          </h2>
-          <p className={styles.resumoLead}>
-            Visão de toda a empresa no período: dinheiro recebido, pago a funcionários e despesas.
-            O resultado usa a mesma lógica dos resumos por obra e dos Relatórios.
-          </p>
-        </div>
-        <div className={shared.statsRow}>
-          <Card
-            title="Dinheiro recebido"
-            value={formatCurrency(resumoEmpresa.entradasReais)}
-            subtitle="Entradas reais de clientes no período"
-            iconColor="green"
-            help={HELP.recebimento.recebido}
-          />
-          <Card
-            title="Pago a funcionários"
-            value={formatCurrency(pagoFuncionariosRegistado)}
-            subtitle={`Custo em diárias (lucro): ${formatCurrency(resumoEmpresa.custoFuncionarios)}`}
-            iconColor="purple"
-            help={HELP.relatorio.totalDiarias}
-          />
-          <Card
-            title="Despesas da empresa"
-            value={formatCurrency(resumoEmpresa.despesasEmpresa)}
-            subtitle="Gastos de obras e da empresa"
-            iconColor="orange"
-          />
-          {Math.abs(resumoEmpresa.parteEmerson) > 0.004 ? (
-            <Card
-              title="Parte Emerson (parcerias)"
-              value={formatCurrency(resumoEmpresa.parteEmerson)}
-              subtitle="Só Acertos concluídos"
-              iconColor="cyan"
-              help={HELP.relatorio.resultadoPeriodo}
-            />
-          ) : null}
-          <Card
-            title={resumoEmpresa.isLucro ? 'Lucro' : 'Prejuízo'}
-            value={formatCurrency(resumoEmpresa.resultadoInterno)}
-            subtitle={
-              resumoEmpresa.isLucro
-                ? 'Resultado interno da empresa'
-                : 'Resultado interno negativo'
-            }
-            iconColor={resumoEmpresa.isLucro ? 'green' : 'red'}
-            help={HELP.relatorio.resultadoPeriodo}
-            className={resumoEmpresa.isLucro ? styles.lucroCard : styles.prejuizoCard}
-          />
-        </div>
-        {resumoEmpresa.parceriaPendente > 0.004 ? (
-          <p className={styles.resumoNota} role="note">
-            Há {formatCurrency(resumoEmpresa.parceriaPendente)} em recebimentos de parceria ainda
-            sem Acerto — entram na movimentação, não no lucro.
-          </p>
-        ) : null}
-
-        <aside className={styles.orcamentosBox} aria-labelledby="orcamentos-periodo-title">
-          <div className={styles.orcamentosHeader}>
-            <h3 id="orcamentos-periodo-title" className={styles.orcamentosTitle}>
-              <span>Orçamentos e obras do período</span>
-              <HelpTip text={HELP.orcamentosPeriodo.caixa} />
-            </h3>
-            <p className={styles.orcamentosLead}>
-              Trabalho contratado neste período — independente de quando o pagamento entra.
-            </p>
-          </div>
-          <dl className={styles.orcamentosGrid}>
-            <div className={styles.orcamentosItem}>
-              <dt>Orçamentos feitos</dt>
-              <dd>
-                {orcamentosPeriodo.quantidade}{' '}
-                {orcamentosPeriodo.quantidade === 1 ? 'obra' : 'obras'}
-              </dd>
-            </div>
-            <div className={styles.orcamentosItem}>
-              <dt>Valor orçamentado</dt>
-              <dd>{formatCurrency(orcamentosPeriodo.valorOrcamentado)}</dd>
-            </div>
-            {orcamentosPeriodo.temExtras ? (
-              <div className={styles.orcamentosItem}>
-                <dt>Valor atualizado (com extras)</dt>
-                <dd>{formatCurrency(orcamentosPeriodo.valorAtualizado)}</dd>
-              </div>
-            ) : null}
-            <div className={styles.orcamentosItem}>
-              <dt>Já recebido destas obras</dt>
-              <dd>{formatCurrency(orcamentosPeriodo.valorRecebido)}</dd>
-            </div>
-            <div className={`${styles.orcamentosItem} ${styles.orcamentosHighlight}`}>
-              <dt>Ainda a receber</dt>
-              <dd>{formatCurrency(orcamentosPeriodo.valorAReceber)}</dd>
-            </div>
-          </dl>
-        </aside>
-
-        <aside className={styles.todasContasBox} aria-labelledby="todas-contas-title">
-          <div className={styles.orcamentosHeader}>
-            <h3 id="todas-contas-title" className={styles.orcamentosTitle}>
-              <span>Todas as contas do período</span>
-              <HelpTip text={HELP.todasContasPeriodo.caixa} />
-            </h3>
-            <p className={styles.orcamentosLead}>
-              Totais juntos no período selecionado — custos, orçamentos, recebido e a receber.
-            </p>
-          </div>
-          <dl className={styles.orcamentosGrid}>
-            <div className={styles.orcamentosItem}>
-              <dt>Custos de materiais</dt>
-              <dd>{formatCurrency(resumoEmpresa.gastosObras)}</dd>
-            </div>
-            <div className={styles.orcamentosItem}>
-              <dt>Diárias dos funcionários</dt>
-              <dd>{formatCurrency(resumoEmpresa.custoFuncionarios)}</dd>
-            </div>
-            <div className={styles.orcamentosItem}>
-              <dt>Gastos da empresa</dt>
-              <dd>{formatCurrency(resumoEmpresa.gastosEmpresaPeriodo)}</dd>
-            </div>
-            <div className={styles.orcamentosItem}>
-              <dt>Orçamentos feitos</dt>
-              <dd>{formatCurrency(orcamentosPeriodo.valorOrcamentado)}</dd>
-            </div>
-            <div className={styles.orcamentosItem}>
-              <dt>Dinheiro recebido</dt>
-              <dd>{formatCurrency(resumoEmpresa.entradasReais)}</dd>
-            </div>
-            <div className={`${styles.orcamentosItem} ${styles.orcamentosHighlight}`}>
-              <dt>Ainda a receber</dt>
-              <dd>{formatCurrency(orcamentosPeriodo.valorAReceber)}</dd>
-            </div>
-          </dl>
-        </aside>
-      </section>
+      <ResumoFinanceiroPeriodo
+        resumoEmpresa={resumoEmpresa}
+        orcamentosPeriodo={orcamentosPeriodo}
+        pagoFuncionariosRegistado={pagoFuncionariosRegistado}
+        periodLabel={period.label}
+        idPrefix="pagamentos-resumo"
+      />
 
       <div className={shared.tableScroll}>
         <Table
