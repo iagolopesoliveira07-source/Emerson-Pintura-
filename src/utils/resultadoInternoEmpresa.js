@@ -117,6 +117,8 @@ export function buildResultadoInternoEmpresa({
   const partes = [];
   const reembolsos = [];
   const gastosLinhas = [];
+  let custoFuncionarios = 0;
+  let despesasEmpresa = 0;
   const porObra = new Map();
 
   function obraRow(obra, empresa = false) {
@@ -236,7 +238,9 @@ export function buildResultadoInternoEmpresa({
         data,
         valor,
         descricao: gasto.descricao || gasto.categoria || 'Gasto',
+        natureza: 'despesa',
       });
+      despesasEmpresa = roundMoney(despesasEmpresa + valor);
       obraRow(obra).gastos = roundMoney(obraRow(obra).gastos + valor);
     });
 
@@ -254,7 +258,9 @@ export function buildResultadoInternoEmpresa({
         data,
         valor,
         descricao: gasto.descricao || gasto.categoria || 'Gasto da empresa',
+        natureza: 'despesa',
       });
+      despesasEmpresa = roundMoney(despesasEmpresa + valor);
       obraRow(null, true).gastos = roundMoney(obraRow(null, true).gastos + valor);
     });
 
@@ -274,7 +280,9 @@ export function buildResultadoInternoEmpresa({
       data,
       valor,
       descricao: 'Diária',
+      natureza: 'funcionario',
     });
+    custoFuncionarios = roundMoney(custoFuncionarios + valor);
     obraRow(obra).gastos = roundMoney(obraRow(obra).gastos + valor);
   });
 
@@ -285,7 +293,9 @@ export function buildResultadoInternoEmpresa({
   const parteEmerson = roundMoney(partes.reduce((sum, item) => sum + item.valor, 0));
   const reembolsosEmerson = roundMoney(reembolsos.reduce((sum, item) => sum + item.valor, 0));
   const parceriaPendente = roundMoney(pendentes.reduce((sum, item) => sum + item.valor, 0));
-  const gastosInternos = roundMoney(gastosLinhas.reduce((sum, item) => sum + item.valor, 0));
+  custoFuncionarios = roundMoney(custoFuncionarios);
+  despesasEmpresa = roundMoney(despesasEmpresa);
+  const gastosInternos = roundMoney(custoFuncionarios + despesasEmpresa);
   const resultadoInterno = roundMoney(entradasNormais - gastosInternos + parteEmerson);
 
   const obrasRows = [...porObra.values()]
@@ -301,8 +311,11 @@ export function buildResultadoInternoEmpresa({
     parteEmerson,
     reembolsosEmerson,
     parceriaPendente,
+    custoFuncionarios,
+    despesasEmpresa,
     gastosInternos,
     resultadoInterno,
+    isLucro: resultadoInterno >= 0,
     entradas: entradas.sort((a, b) => String(a.data).localeCompare(String(b.data))),
     pendentes: pendentes.sort((a, b) => String(a.data).localeCompare(String(b.data))),
     partes: partes.sort((a, b) => String(a.data).localeCompare(String(b.data))),
