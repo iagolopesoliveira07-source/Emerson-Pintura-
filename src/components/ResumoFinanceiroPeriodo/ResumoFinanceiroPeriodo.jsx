@@ -38,59 +38,69 @@ export default function ResumoFinanceiroPeriodo({
         </div>
         <p className={styles.lead}>
           {lead ||
-            'Recebido, a receber, pago, gastos, orçamentos e os dois resultados do período — só com dinheiro recebido e incluindo o ainda a receber.'}
+            'Resumo da empresa neste período: o que já entrou, o que ainda falta, o resultado em caixa e o cenário com o a receber.'}
         </p>
       </div>
 
-      <div className={styles.destaqueGrid} role="group" aria-label="Movimento e resultados à vista">
-        <div className={`${styles.destaque} ${styles.destaqueRecebido}`}>
-          <span className={styles.destaqueLabel}>
-            Dinheiro recebido
-            <HelpTip text={HELP.recebimento.recebido} />
-          </span>
-          <span className={styles.destaqueValue}>
-            {formatCurrency(resumoEmpresa?.entradasReais || 0)}
-          </span>
-          <span className={styles.destaqueHint}>Entradas reais de clientes</span>
-        </div>
+      <div className={styles.bloco} role="group" aria-label="Entradas do período">
+        <h3 className={styles.blocoTitle}>Entradas do período</h3>
+        <div className={styles.entradasGrid}>
+          <div className={`${styles.destaque} ${styles.destaqueRecebido}`}>
+            <span className={styles.destaqueLabel}>
+              Já recebido (caixa)
+              <HelpTip text={HELP.recebimento.recebido} />
+            </span>
+            <span className={styles.destaqueValue}>
+              {formatCurrency(resumoEmpresa?.entradasReais || 0)}
+            </span>
+            <span className={styles.destaqueHint}>Dinheiro que já entrou de clientes</span>
+          </div>
 
-        <div className={`${styles.destaque} ${styles.destaqueReceber}`}>
-          <span className={styles.destaqueLabel}>
-            Ainda a receber
-            <HelpTip text={HELP.recebimento.aReceber} />
-          </span>
-          <span className={styles.destaqueValue}>{formatCurrency(valorAReceber)}</span>
-          <span className={styles.destaqueHint}>Saldo das obras orçamentadas neste período</span>
+          <div className={`${styles.destaque} ${styles.destaqueReceber}`}>
+            <span className={styles.destaqueLabel}>
+              Ainda a receber
+              <HelpTip text={HELP.recebimento.aReceber} />
+            </span>
+            <span className={styles.destaqueValue}>{formatCurrency(valorAReceber)}</span>
+            <span className={styles.destaqueHint}>Saldo das obras orçamentadas neste período</span>
+          </div>
         </div>
+      </div>
 
-        <div
-          className={`${styles.destaque} ${
-            isLucroRecebido ? styles.destaqueLucro : styles.destaquePrejuizo
-          }`}
-        >
-          <span className={styles.destaqueLabel}>
-            Resultado só com recebido
-            <HelpTip text={HELP.relatorio.resultadoSoRecebido} />
-          </span>
-          <span className={styles.destaqueValue}>{formatCurrency(resultadoRecebido)}</span>
-          <span className={styles.destaqueHint}>
-            {isLucroRecebido ? 'Lucro' : 'Prejuízo'} com o dinheiro que já entrou
-          </span>
-        </div>
+      <div className={styles.blocoResultado} role="group" aria-label="Resultado da empresa">
+        <h3 className={styles.blocoTitle}>Resultado da empresa</h3>
+        <div className={styles.resultadosGrid}>
+          <div
+            className={`${styles.resultadoCard} ${styles.resultadoPrincipal} ${
+              isLucroRecebido ? styles.destaqueLucro : styles.destaquePrejuizo
+            }`}
+          >
+            <span className={styles.resultadoBadge}>Só caixa</span>
+            <span className={styles.destaqueLabel}>
+              Resultado só com recebido
+              <HelpTip text={HELP.relatorio.resultadoSoRecebido} />
+            </span>
+            <span className={styles.resultadoValue}>{formatCurrency(resultadoRecebido)}</span>
+            <span className={styles.destaqueHint}>
+              {isLucroRecebido ? 'Lucro' : 'Prejuízo'} com o dinheiro que já entrou
+            </span>
+          </div>
 
-        <div
-          className={`${styles.destaque} ${
-            isLucroComAReceber ? styles.destaqueLucro : styles.destaquePrejuizo
-          }`}
-        >
-          <span className={styles.destaqueLabel}>
-            Resultado incluindo ainda a receber
-            <HelpTip text={HELP.relatorio.resultadoComAReceber} />
-          </span>
-          <span className={styles.destaqueValue}>{formatCurrency(resultadoComAReceber)}</span>
-          <span className={styles.destaqueHint}>
-            {isLucroComAReceber ? 'Lucro' : 'Prejuízo'} se o saldo orçamentado também entrar
-          </span>
+          <div
+            className={`${styles.resultadoCard} ${
+              isLucroComAReceber ? styles.destaqueLucro : styles.destaquePrejuizo
+            }`}
+          >
+            <span className={styles.resultadoBadgeMuted}>Com a receber</span>
+            <span className={styles.destaqueLabel}>
+              Resultado incluindo ainda a receber
+              <HelpTip text={HELP.relatorio.resultadoComAReceber} />
+            </span>
+            <span className={styles.resultadoValue}>{formatCurrency(resultadoComAReceber)}</span>
+            <span className={styles.destaqueHint}>
+              {isLucroComAReceber ? 'Lucro' : 'Prejuízo'} se o saldo orçamentado também entrar
+            </span>
+          </div>
         </div>
       </div>
 
