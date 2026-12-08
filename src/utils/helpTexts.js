@@ -63,7 +63,11 @@ export const HELP = {
   },
   todasContasPeriodo: {
     caixa:
-      'Junta no mesmo sítio os totais do período: custos de materiais (gastos das obras), diárias, gastos da empresa, valor dos orçamentos feitos, dinheiro recebido e ainda a receber. Usa os mesmos cálculos do resumo e da caixa de orçamentos — não grava nem altera dados.',
+      'Junta no mesmo sítio os totais do período: custos de materiais (gastos das obras), diárias, gastos da empresa, valor dos orçamentos feitos, dinheiro recebido e ainda a receber. Usa os mesmos cálculos do resumo e da caixa de orçamentos — não grava nem altera dados. Aparece no Dashboard e em Pagamentos.',
+  },
+  contasPeriodo: {
+    caixa:
+      'Visão das contas da empresa no período: recebido, pago, materiais, diárias, gastos, orçamentos, a receber e lucro ou prejuízo. O filtro de período controla todos os valores. Não grava nem altera dados.',
   },
   relatorio: {
     resultadoPeriodo:

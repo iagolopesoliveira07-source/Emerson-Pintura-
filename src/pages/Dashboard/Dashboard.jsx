@@ -20,22 +20,20 @@ import {
 } from 'recharts';
 import { useApp } from '../../context/AppContext';
 import HubNav from '../../components/Dashboard/HubNav';
+import PeriodFilter from '../../components/PeriodFilter/PeriodFilter';
+import ResumoFinanceiroPeriodo from '../../components/ResumoFinanceiroPeriodo/ResumoFinanceiroPeriodo';
 import ObraStatusBadge from '../../components/ObraStatusBadge/ObraStatusBadge';
 import { countObrasByStatus } from '../../utils/obraStatus';
 import { formatCurrency, getGreeting, formatDate } from '../../utils/formatters';
-import { HELP } from '../../utils/helpTexts';
-import HelpTip from '../../components/HelpTip/HelpTip';
 import {
-  calcTotalGastosMes,
-  calcTotalRecebimentosMes,
-  calcTotalPagamentosMes,
-  calcTotalAReceber,
   getMonthlyData,
   getHistorico,
   mapRecebimentosForChart,
   mapGastosForChart,
 } from '../../utils/calculations';
 import { buildDashboardAttention } from '../../utils/dashboardHub';
+import { usePeriodFilter } from '../../hooks/usePeriodFilter';
+import { useResumoFinanceiroPeriodo } from '../../hooks/useResumoFinanceiroPeriodo';
 import { CHART_COLORS } from '../../assets/chartColors';
 import styles from './Dashboard.module.css';
 
@@ -61,18 +59,21 @@ export default function Dashboard() {
     configuracoes = {},
   } = useApp();
 
-  const now = new Date();
-  const month = now.getMonth();
-  const year = now.getFullYear();
+  const period = usePeriodFilter('este_mes');
   const obrasList = Array.isArray(obras) ? obras.filter(Boolean) : [];
   const nomeUtilizador = configuracoes?.utilizador?.nome || '';
 
   const obrasEmAndamento = countObrasByStatus(obrasList, 'Em andamento');
-  const totalAReceber = calcTotalAReceber(obrasList, pagamentos);
-  const gastosMes = calcTotalGastosMes(gastos, month, year);
-  const valoresPagos = calcTotalPagamentosMes(pagamentos, month, year);
-  const receitasMes = calcTotalRecebimentosMes(pagamentos, month, year, obrasList);
-  const saldoMes = receitasMes - gastosMes - valoresPagos;
+
+  const { resumoEmpresa, pagoFuncionariosRegistado, orcamentosPeriodo } = useResumoFinanceiroPeriodo({
+    obras: obrasList,
+    gastos,
+    gastosEmpresa,
+    diarias,
+    pagamentos,
+    funcionarios,
+    range: period.range,
+  });
 
   const receitasData = getMonthlyData(mapRecebimentosForChart(pagamentos, {}, obrasList), 6);
   const gastosData = getMonthlyData(mapGastosForChart(gastos), 6);
@@ -119,32 +120,6 @@ export default function Dashboard() {
     funcionarios,
   ]);
 
-  const compactStats = [
-    {
-      label: 'Obras em andamento',
-      value: obrasEmAndamento,
-      path: '/obras',
-    },
-    {
-      label: 'A receber',
-      value: formatCurrency(totalAReceber),
-      path: '/pagamentos',
-      help: HELP.recebimento.aReceber,
-    },
-    {
-      label: 'Receitas do mês',
-      value: formatCurrency(receitasMes),
-      path: '/pagamentos',
-      tone: 'green',
-    },
-    {
-      label: 'Saldo do mês',
-      value: formatCurrency(saldoMes),
-      path: '/lucros',
-      tone: saldoMes < 0 ? 'red' : undefined,
-    },
-  ];
-
   const quickActions = [
     { label: 'Nova obra', icon: Plus, path: '/obras?nova=true' },
     { label: 'Funcionário', icon: UserPlus, path: '/funcionarios?nova=true' },
@@ -164,30 +139,37 @@ export default function Dashboard() {
 
       <HubNav />
 
-      <section className={styles.compactSection} aria-label="Resumo da empresa">
+      <section className={styles.compactSection} aria-label="Obras em andamento">
         <div className={styles.compactGrid}>
-          {compactStats.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              className={styles.compactItem}
-              onClick={() => navigate(item.path)}
-            >
-              <span className={styles.compactLabel}>
-                {item.label}
-                {item.help ? <HelpTip text={item.help} /> : null}
-              </span>
-              <span
-                className={`${styles.compactValue} ${
-                  item.tone === 'green' ? styles.finValueGreen : item.tone === 'red' ? styles.finValueRed : ''
-                }`}
-              >
-                {item.value}
-              </span>
-            </button>
-          ))}
+          <button
+            type="button"
+            className={styles.compactItem}
+            onClick={() => navigate('/obras')}
+          >
+            <span className={styles.compactLabel}>Obras em andamento</span>
+            <span className={styles.compactValue}>{obrasEmAndamento}</span>
+          </button>
         </div>
       </section>
+
+      <PeriodFilter
+        preset={period.preset}
+        onPresetChange={period.setPreset}
+        customInicio={period.customInicio}
+        customFim={period.customFim}
+        onCustomInicioChange={period.setCustomInicio}
+        onCustomFimChange={period.setCustomFim}
+        label={period.label}
+      />
+
+      <ResumoFinanceiroPeriodo
+        resumoEmpresa={resumoEmpresa}
+        orcamentosPeriodo={orcamentosPeriodo}
+        pagoFuncionariosRegistado={pagoFuncionariosRegistado}
+        periodLabel={period.label}
+        idPrefix="dashboard-resumo"
+        lead="Visão completa da empresa no período escolhido — a mesma leitura da aba Pagamentos."
+      />
 
       {attention.length > 0 && (
         <section className={styles.attention} aria-label="Precisa da minha atenção">

@@ -1,0 +1,165 @@
+import HelpTip from '../HelpTip/HelpTip';
+import { formatCurrency } from '../../utils/formatters';
+import { HELP } from '../../utils/helpTexts';
+import styles from './ResumoFinanceiroPeriodo.module.css';
+
+/**
+ * Visão única das contas da empresa num período.
+ * Usado no Dashboard e em Pagamentos — não altera dados.
+ */
+export default function ResumoFinanceiroPeriodo({
+  resumoEmpresa,
+  orcamentosPeriodo,
+  pagoFuncionariosRegistado = 0,
+  periodLabel = '',
+  idPrefix = 'resumo-periodo',
+  lead,
+}) {
+  const isLucro = Boolean(resumoEmpresa?.isLucro);
+  const resultadoTitle = isLucro ? 'Lucro' : 'Prejuízo';
+  const orcamentosQtd = orcamentosPeriodo?.quantidade || 0;
+
+  return (
+    <section className={styles.section} aria-labelledby={`${idPrefix}-title`}>
+      <div className={styles.header}>
+        <div className={styles.titleRow}>
+          <h2 id={`${idPrefix}-title`} className={styles.title}>
+            Contas do período
+          </h2>
+          {periodLabel ? (
+            <p className={styles.periodLabel} aria-live="polite">
+              {periodLabel}
+            </p>
+          ) : null}
+        </div>
+        <p className={styles.lead}>
+          {lead ||
+            'Recebido, pago, gastos, orçamentos, materiais, diárias, a receber e lucro ou prejuízo — no período escolhido.'}
+        </p>
+      </div>
+
+      <div className={styles.destaqueGrid} role="group" aria-label="Resultado à vista">
+        <div className={`${styles.destaque} ${styles.destaqueRecebido}`}>
+          <span className={styles.destaqueLabel}>
+            Dinheiro recebido
+            <HelpTip text={HELP.recebimento.recebido} />
+          </span>
+          <span className={styles.destaqueValue}>
+            {formatCurrency(resumoEmpresa?.entradasReais || 0)}
+          </span>
+          <span className={styles.destaqueHint}>Entradas reais de clientes</span>
+        </div>
+
+        <div className={`${styles.destaque} ${styles.destaqueReceber}`}>
+          <span className={styles.destaqueLabel}>
+            Ainda a receber
+            <HelpTip text={HELP.recebimento.aReceber} />
+          </span>
+          <span className={styles.destaqueValue}>
+            {formatCurrency(orcamentosPeriodo?.valorAReceber || 0)}
+          </span>
+          <span className={styles.destaqueHint}>Saldo das obras orçamentadas neste período</span>
+        </div>
+
+        <div
+          className={`${styles.destaque} ${isLucro ? styles.destaqueLucro : styles.destaquePrejuizo}`}
+        >
+          <span className={styles.destaqueLabel}>
+            {resultadoTitle}
+            <HelpTip text={HELP.relatorio.resultadoPeriodo} />
+          </span>
+          <span className={styles.destaqueValue}>
+            {formatCurrency(resumoEmpresa?.resultadoInterno || 0)}
+          </span>
+          <span className={styles.destaqueHint}>
+            {isLucro ? 'Resultado interno da empresa' : 'Resultado interno negativo'}
+          </span>
+        </div>
+      </div>
+
+      <div className={styles.bloco}>
+        <h3 className={styles.blocoTitle}>Saídas e custos</h3>
+        <dl className={styles.contasGrid}>
+          <div className={styles.conta}>
+            <dt>
+              Pago a funcionários
+              <HelpTip text={HELP.relatorio.totalDiarias} />
+            </dt>
+            <dd>{formatCurrency(pagoFuncionariosRegistado)}</dd>
+            <span className={styles.contaHint}>
+              Custo em diárias (lucro): {formatCurrency(resumoEmpresa?.custoFuncionarios || 0)}
+            </span>
+          </div>
+          <div className={styles.conta}>
+            <dt>Custos de materiais</dt>
+            <dd>{formatCurrency(resumoEmpresa?.gastosObras || 0)}</dd>
+            <span className={styles.contaHint}>Gastos das obras no período</span>
+          </div>
+          <div className={styles.conta}>
+            <dt>Diárias dos funcionários</dt>
+            <dd>{formatCurrency(resumoEmpresa?.custoFuncionarios || 0)}</dd>
+            <span className={styles.contaHint}>Custo usado no lucro</span>
+          </div>
+          <div className={styles.conta}>
+            <dt>Gastos da empresa</dt>
+            <dd>{formatCurrency(resumoEmpresa?.gastosEmpresaPeriodo || 0)}</dd>
+            <span className={styles.contaHint}>Despesas gerais pagas</span>
+          </div>
+          <div className={styles.conta}>
+            <dt>Despesas no total</dt>
+            <dd>{formatCurrency(resumoEmpresa?.despesasEmpresa || 0)}</dd>
+            <span className={styles.contaHint}>Materiais + gastos da empresa</span>
+          </div>
+          {Math.abs(resumoEmpresa?.parteEmerson || 0) > 0.004 ? (
+            <div className={styles.conta}>
+              <dt>
+                Parte Emerson (parcerias)
+                <HelpTip text={HELP.relatorio.resultadoPeriodo} />
+              </dt>
+              <dd>{formatCurrency(resumoEmpresa.parteEmerson)}</dd>
+              <span className={styles.contaHint}>Só Acertos concluídos</span>
+            </div>
+          ) : null}
+        </dl>
+      </div>
+
+      <div className={styles.bloco}>
+        <h3 className={styles.blocoTitle}>
+          <span>Orçamentos e obras</span>
+          <HelpTip text={HELP.orcamentosPeriodo.caixa} />
+        </h3>
+        <dl className={styles.contasGrid}>
+          <div className={styles.conta}>
+            <dt>Orçamentos feitos</dt>
+            <dd>
+              {orcamentosQtd} {orcamentosQtd === 1 ? 'obra' : 'obras'}
+            </dd>
+            <span className={styles.contaHint}>Registados neste período</span>
+          </div>
+          <div className={styles.conta}>
+            <dt>Valor orçamentado</dt>
+            <dd>{formatCurrency(orcamentosPeriodo?.valorOrcamentado || 0)}</dd>
+          </div>
+          {orcamentosPeriodo?.temExtras ? (
+            <div className={styles.conta}>
+              <dt>Valor atualizado (com extras)</dt>
+              <dd>{formatCurrency(orcamentosPeriodo.valorAtualizado)}</dd>
+            </div>
+          ) : null}
+          <div className={styles.conta}>
+            <dt>Já recebido destas obras</dt>
+            <dd>{formatCurrency(orcamentosPeriodo?.valorRecebido || 0)}</dd>
+            <span className={styles.contaHint}>Pode incluir pagamentos de outros meses</span>
+          </div>
+        </dl>
+      </div>
+
+      {resumoEmpresa?.parceriaPendente > 0.004 ? (
+        <p className={styles.nota} role="note">
+          Há {formatCurrency(resumoEmpresa.parceriaPendente)} em recebimentos de parceria ainda
+          sem Acerto — entram na movimentação, não no lucro.
+        </p>
+      ) : null}
+    </section>
+  );
+}
