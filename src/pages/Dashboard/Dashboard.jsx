@@ -168,7 +168,7 @@ export default function Dashboard() {
         pagoFuncionariosRegistado={pagoFuncionariosRegistado}
         periodLabel={period.label}
         idPrefix="dashboard-resumo"
-        lead="Visão completa da empresa no período escolhido — a mesma leitura da aba Pagamentos."
+        lead="Visão completa da empresa no período escolhido. Mostra o resultado só com recebido e o resultado incluindo o ainda a receber."
       />
 
       {attention.length > 0 && (

@@ -63,15 +63,23 @@ export const HELP = {
   },
   todasContasPeriodo: {
     caixa:
-      'Junta no mesmo sítio os totais do período: custos de materiais (gastos das obras), diárias, gastos da empresa, valor dos orçamentos feitos, dinheiro recebido e ainda a receber. Usa os mesmos cálculos do resumo e da caixa de orçamentos — não grava nem altera dados. Aparece no Dashboard e em Pagamentos.',
+      'Junta no mesmo sítio os totais do período: custos de materiais (gastos das obras), diárias, gastos da empresa, valor dos orçamentos feitos, dinheiro recebido e ainda a receber. Usa os mesmos cálculos do resumo e da caixa de orçamentos — não grava nem altera dados. Aparece só no Dashboard.',
   },
   contasPeriodo: {
     caixa:
-      'Visão das contas da empresa no período: recebido, pago, materiais, diárias, gastos, orçamentos, a receber e lucro ou prejuízo. O filtro de período controla todos os valores. Não grava nem altera dados.',
+      'Visão das contas da empresa no período: recebido, a receber, pago, materiais, diárias, gastos, orçamentos e os dois resultados (só com recebido e incluindo ainda a receber). O filtro de período controla todos os valores. Só no Dashboard. Não grava nem altera dados.',
   },
   relatorio: {
     resultadoPeriodo:
       'Resultado interno do período: recebimentos reais das obras da Emerson, mais a parte dela nos Acertos concluídos, menos os gastos da empresa. Não inclui o valor do orçamento nem a parte dos parceiros.',
+    resultadoSoRecebido:
+      'Lucro ou prejuízo só com o dinheiro que já entrou neste período: entradas das obras da Emerson + parte nos Acertos − diárias − materiais − gastos da empresa. Não conta o ainda a receber.',
+    resultadoComAReceber:
+      'Mesmo resultado só com recebido, mas soma o saldo ainda a receber das obras orçamentadas neste período. Mostra o cenário se esse dinheiro também entrar.',
+    pagoFuncionarios:
+      'Soma dos pagamentos a funcionários registados neste período (dinheiro que saiu). Não é o mesmo que o custo das diárias.',
+    custoDiarias:
+      'Valor das diárias do trabalho feito neste período. Entra no cálculo do resultado, mesmo que o pagamento ao funcionário seja noutro mês.',
     dadosIncompletos: 'Períodos antigos podem não ter todas as informações de IVA ou gastos cadastradas.',
     totalDiarias: 'Quantidade total de diárias registradas no período.',
   },

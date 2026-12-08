@@ -1,11 +1,12 @@
 import HelpTip from '../HelpTip/HelpTip';
 import { formatCurrency } from '../../utils/formatters';
 import { HELP } from '../../utils/helpTexts';
+import { roundMoney } from '../../utils/ivaCalculations';
 import styles from './ResumoFinanceiroPeriodo.module.css';
 
 /**
  * Visão única das contas da empresa num período.
- * Usado no Dashboard e em Pagamentos — não altera dados.
+ * Só no Dashboard — não altera dados.
  */
 export default function ResumoFinanceiroPeriodo({
   resumoEmpresa,
@@ -15,8 +16,11 @@ export default function ResumoFinanceiroPeriodo({
   idPrefix = 'resumo-periodo',
   lead,
 }) {
-  const isLucro = Boolean(resumoEmpresa?.isLucro);
-  const resultadoTitle = isLucro ? 'Lucro' : 'Prejuízo';
+  const resultadoRecebido = roundMoney(Number(resumoEmpresa?.resultadoInterno) || 0);
+  const valorAReceber = roundMoney(Number(orcamentosPeriodo?.valorAReceber) || 0);
+  const resultadoComAReceber = roundMoney(resultadoRecebido + valorAReceber);
+  const isLucroRecebido = resultadoRecebido >= 0;
+  const isLucroComAReceber = resultadoComAReceber >= 0;
   const orcamentosQtd = orcamentosPeriodo?.quantidade || 0;
 
   return (
@@ -34,11 +38,11 @@ export default function ResumoFinanceiroPeriodo({
         </div>
         <p className={styles.lead}>
           {lead ||
-            'Recebido, pago, gastos, orçamentos, materiais, diárias, a receber e lucro ou prejuízo — no período escolhido.'}
+            'Recebido, a receber, pago, gastos, orçamentos e os dois resultados do período — só com dinheiro recebido e incluindo o ainda a receber.'}
         </p>
       </div>
 
-      <div className={styles.destaqueGrid} role="group" aria-label="Resultado à vista">
+      <div className={styles.destaqueGrid} role="group" aria-label="Movimento e resultados à vista">
         <div className={`${styles.destaque} ${styles.destaqueRecebido}`}>
           <span className={styles.destaqueLabel}>
             Dinheiro recebido
@@ -55,24 +59,37 @@ export default function ResumoFinanceiroPeriodo({
             Ainda a receber
             <HelpTip text={HELP.recebimento.aReceber} />
           </span>
-          <span className={styles.destaqueValue}>
-            {formatCurrency(orcamentosPeriodo?.valorAReceber || 0)}
-          </span>
+          <span className={styles.destaqueValue}>{formatCurrency(valorAReceber)}</span>
           <span className={styles.destaqueHint}>Saldo das obras orçamentadas neste período</span>
         </div>
 
         <div
-          className={`${styles.destaque} ${isLucro ? styles.destaqueLucro : styles.destaquePrejuizo}`}
+          className={`${styles.destaque} ${
+            isLucroRecebido ? styles.destaqueLucro : styles.destaquePrejuizo
+          }`}
         >
           <span className={styles.destaqueLabel}>
-            {resultadoTitle}
-            <HelpTip text={HELP.relatorio.resultadoPeriodo} />
+            Resultado só com recebido
+            <HelpTip text={HELP.relatorio.resultadoSoRecebido} />
           </span>
-          <span className={styles.destaqueValue}>
-            {formatCurrency(resumoEmpresa?.resultadoInterno || 0)}
-          </span>
+          <span className={styles.destaqueValue}>{formatCurrency(resultadoRecebido)}</span>
           <span className={styles.destaqueHint}>
-            {isLucro ? 'Resultado interno da empresa' : 'Resultado interno negativo'}
+            {isLucroRecebido ? 'Lucro' : 'Prejuízo'} com o dinheiro que já entrou
+          </span>
+        </div>
+
+        <div
+          className={`${styles.destaque} ${
+            isLucroComAReceber ? styles.destaqueLucro : styles.destaquePrejuizo
+          }`}
+        >
+          <span className={styles.destaqueLabel}>
+            Resultado incluindo ainda a receber
+            <HelpTip text={HELP.relatorio.resultadoComAReceber} />
+          </span>
+          <span className={styles.destaqueValue}>{formatCurrency(resultadoComAReceber)}</span>
+          <span className={styles.destaqueHint}>
+            {isLucroComAReceber ? 'Lucro' : 'Prejuízo'} se o saldo orçamentado também entrar
           </span>
         </div>
       </div>
@@ -83,12 +100,10 @@ export default function ResumoFinanceiroPeriodo({
           <div className={styles.conta}>
             <dt>
               Pago a funcionários
-              <HelpTip text={HELP.relatorio.totalDiarias} />
+              <HelpTip text={HELP.relatorio.pagoFuncionarios} />
             </dt>
             <dd>{formatCurrency(pagoFuncionariosRegistado)}</dd>
-            <span className={styles.contaHint}>
-              Custo em diárias (lucro): {formatCurrency(resumoEmpresa?.custoFuncionarios || 0)}
-            </span>
+            <span className={styles.contaHint}>Dinheiro efetivamente pago neste período</span>
           </div>
           <div className={styles.conta}>
             <dt>Custos de materiais</dt>
@@ -96,9 +111,12 @@ export default function ResumoFinanceiroPeriodo({
             <span className={styles.contaHint}>Gastos das obras no período</span>
           </div>
           <div className={styles.conta}>
-            <dt>Diárias dos funcionários</dt>
+            <dt>
+              Diárias dos funcionários
+              <HelpTip text={HELP.relatorio.custoDiarias} />
+            </dt>
             <dd>{formatCurrency(resumoEmpresa?.custoFuncionarios || 0)}</dd>
-            <span className={styles.contaHint}>Custo usado no lucro</span>
+            <span className={styles.contaHint}>Custo do trabalho feito — entra no resultado</span>
           </div>
           <div className={styles.conta}>
             <dt>Gastos da empresa</dt>
