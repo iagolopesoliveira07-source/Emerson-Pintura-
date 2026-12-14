@@ -9,6 +9,7 @@ export default function VeiculoFormModal({ isOpen, onClose, veiculo = null, onSu
   const isEdit = Boolean(veiculo);
   const [form, setForm] = useState({
     nome: '',
+    matricula: '',
     modelo: '',
     combustivel: '',
     propriedadeEmpresa: 'sim',
@@ -22,6 +23,7 @@ export default function VeiculoFormModal({ isOpen, onClose, veiculo = null, onSu
     if (!isOpen) return;
     setForm({
       nome: veiculo?.nome || '',
+      matricula: veiculo?.matricula || '',
       modelo: veiculo?.modelo || '',
       combustivel: veiculo?.combustivel || '',
       propriedadeEmpresa: veiculo?.propriedadeEmpresa === false ? 'nao' : 'sim',
@@ -40,6 +42,7 @@ export default function VeiculoFormModal({ isOpen, onClose, veiculo = null, onSu
       createVeiculo({
         ...(veiculo || {}),
         nome: form.nome,
+        matricula: form.matricula,
         modelo: form.modelo,
         combustivel: form.combustivel || null,
         propriedadeEmpresa: form.propriedadeEmpresa === 'sim',
@@ -68,13 +71,22 @@ export default function VeiculoFormModal({ isOpen, onClose, veiculo = null, onSu
       }
     >
       <form id="veiculo-form" onSubmit={handleSubmit}>
-        <FormGroup label="Nome" required>
-          <Input
-            value={form.nome}
-            onChange={(e) => setForm((prev) => ({ ...prev, nome: e.target.value }))}
-            placeholder="Ex.: Van Grande"
-          />
-        </FormGroup>
+        <FormRow>
+          <FormGroup label="Nome" required>
+            <Input
+              value={form.nome}
+              onChange={(e) => setForm((prev) => ({ ...prev, nome: e.target.value }))}
+              placeholder="Ex.: Van Grande"
+            />
+          </FormGroup>
+          <FormGroup label="Matrícula">
+            <Input
+              value={form.matricula}
+              onChange={(e) => setForm((prev) => ({ ...prev, matricula: e.target.value }))}
+              placeholder="Ex.: CN 41 JQ"
+            />
+          </FormGroup>
+        </FormRow>
         <FormRow>
           <FormGroup label="Modelo">
             <Input

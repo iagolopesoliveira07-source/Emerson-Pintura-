@@ -1271,12 +1271,12 @@ export default function GastosEmpresa() {
             </Button>
           </div>
           <p className={styles.nota}>
-            Abastecimento, manutenção, seguro e financiamento de cada carrinha. Os valores abaixo seguem o período seleccionado ({period.label}).
+            Seguro, financiamento e lançamentos de cada carrinha. Os gastos detalhados seguem o período seleccionado ({period.label}).
           </p>
           {resumoVeiculos.linhas.length === 0 ? (
             <p className={styles.meta}>Ainda não há veículos. Adicione o primeiro com «Novo veículo» para associar combustível, manutenção e Via Verde.</p>
           ) : (
-            <div className={styles.infoGrid}>
+            <div className={styles.veiculoLista}>
               {resumoVeiculos.linhas.map(({ veiculo, custos }) => (
                 <VeiculoFinanceiroCard
                   key={veiculo.id}
