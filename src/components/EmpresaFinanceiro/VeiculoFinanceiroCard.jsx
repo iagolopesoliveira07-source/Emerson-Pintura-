@@ -30,6 +30,8 @@ export default function VeiculoFinanceiroCard({
   valoresRecuperar = [],
   onCombustivel,
   onManutencao,
+  onSeguro,
+  onFinanciamento,
   onOutro,
   onHistorico,
   onEditar,
@@ -86,7 +88,15 @@ export default function VeiculoFinanceiroCard({
       {prestacao ? (
         <>
           <Field label="Prestação mensal" value={formatCurrency(prestacao.valor)} emphasize />
-          <Field label="Parcelas restantes" value={String(prestacao.parcelasRestantes ?? 0)} emphasize />
+          <Field
+            label="Parcelas restantes"
+            value={
+              prestacao.parcelasRestantes == null || prestacao.parcelasRestantes === ''
+                ? 'Não informado'
+                : String(prestacao.parcelasRestantes)
+            }
+            emphasize
+          />
           {prestacao.ivaDeduzido === false ? <Field label="IVA" value="Não deduzido" /> : null}
           <Field label="Valor restante das parcelas" value={formatCurrency(getTotalRestanteParcelas(prestacao))} />
         </>
@@ -103,12 +113,15 @@ export default function VeiculoFinanceiroCard({
               value={`${seguro.duracaoMeses} ${seguro.duracaoMeses === 1 ? 'mês' : 'meses'}`}
             />
           ) : null}
-          {getSeguroFim(seguro) ? (
-            <Field label="Fim da cobertura informada" value={formatDate(getSeguroFim(seguro))} />
-          ) : null}
+          <Field
+            label="Validade do seguro"
+            value={getSeguroFim(seguro) ? formatDate(getSeguroFim(seguro)) : 'Não informada'}
+          />
           {seguro.observacao ? <p className={styles.cardNota}>{seguro.observacao}</p> : null}
         </>
-      ) : null}
+      ) : (
+        <Field label="Validade do seguro" value="Não registada" />
+      )}
 
       {pendentes.map((item) => (
         <div key={item.id} className={styles.recuperarBox}>
@@ -128,25 +141,42 @@ export default function VeiculoFinanceiroCard({
 
       <ul className={styles.veiculoCustos}>
         <li>
-          <HelpLabel text={HELP.gasto.combustivel}>Combustível este mês</HelpLabel>
-          <strong>{formatCurrency(custos.combustivelMes || 0)}</strong>
+          <HelpLabel text={HELP.gasto.combustivel}>Abastecimento</HelpLabel>
+          <strong>{formatCurrency(custos.combustivel || 0)}</strong>
         </li>
-        <li>
-          <HelpLabel text={HELP.gasto.combustivel}>Combustível (total)</HelpLabel>
-          <strong>{formatCurrency(custos.combustivel)}</strong>
-        </li>
-        <li><span>Manutenção</span><strong>{formatCurrency(custos.manutencao)}</strong></li>
+        <li><span>Manutenção</span><strong>{formatCurrency(custos.manutencao || 0)}</strong></li>
         <li>
           <HelpLabel text={HELP.viatura.viaVerde}>Via Verde</HelpLabel>
-          <strong>{formatCurrency(custos.viaVerde)}</strong>
+          <strong>{formatCurrency(custos.viaVerde || 0)}</strong>
         </li>
-        <li><span>Outros</span><strong>{formatCurrency(custos.outros)}</strong></li>
-        <li className={styles.veiculoTotal}><span>Total lançado</span><strong>{formatCurrency(custos.total)}</strong></li>
+        {custos.seguros > 0 ? (
+          <li><span>Seguro</span><strong>{formatCurrency(custos.seguros)}</strong></li>
+        ) : null}
+        {custos.prestacoes > 0 ? (
+          <li><span>Prestação</span><strong>{formatCurrency(custos.prestacoes)}</strong></li>
+        ) : null}
+        {custos.outros > 0 ? (
+          <li><span>Outros</span><strong>{formatCurrency(custos.outros)}</strong></li>
+        ) : null}
+        <li className={styles.veiculoTotal}>
+          <span>Total no período</span>
+          <strong>{formatCurrency(custos.total || 0)}</strong>
+        </li>
       </ul>
 
       <div className={styles.veiculoActions}>
-        <Button size="sm" onClick={onCombustivel}>Combustível</Button>
+        <Button size="sm" onClick={onCombustivel}>Abastecimento</Button>
         <Button variant="secondary" size="sm" onClick={onManutencao}>Manutenção</Button>
+        {onSeguro ? (
+          <Button variant="secondary" size="sm" onClick={onSeguro}>
+            {seguro ? 'Seguro' : 'Registar seguro'}
+          </Button>
+        ) : null}
+        {onFinanciamento ? (
+          <Button variant="secondary" size="sm" onClick={onFinanciamento}>
+            {prestacao ? 'Financiamento' : 'Registar financiamento'}
+          </Button>
+        ) : null}
         <Button variant="secondary" size="sm" onClick={onOutro}>Outro gasto</Button>
         <Button variant="secondary" size="sm" onClick={onHistorico}>Histórico</Button>
         <Button variant="secondary" size="sm" onClick={onEditar}>Editar</Button>

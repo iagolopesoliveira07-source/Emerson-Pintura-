@@ -47,19 +47,19 @@ import {
   applyPagamentoProgramada,
   buildGastoFromProgramada,
   CATEGORIA_COMBUSTIVEL,
+  CATEGORIA_MANUTENCAO,
   DESPESA_NATUREZA,
+  DESPESA_PERIODICIDADE,
   formatYearMonth,
   getGastosDoVeiculo,
   getValorGastoNoVeiculo,
   getViaVerdeStatus,
   getYearMonth,
-  isCategoriaCombustivel,
   isCategoriaViaVerde,
   listProximosPagamentosHome,
   listViaVerdePorConferir,
   marcarValorRecuperado,
-  summarizeVariaveisMes,
-  summarizeVeiculoCustos,
+  summarizeVeiculosNoPeriodo,
   summarizeViaVerde,
   temPagamentoRegistadoNoPeriodo,
   VALOR_RECUPERAR_STATUS,
@@ -95,6 +95,7 @@ import styles from './GastosEmpresa.module.css';
 const AREAS_GASTOS = [
   ['visao', 'Visão geral'],
   ['lancamentos', 'Lançamentos'],
+  ['veiculos', 'Veículos'],
   ['programadas', 'Gastos fixos'],
   ['impostos', 'Impostos / IVA'],
   ['configuracoes', 'Configurações'],
@@ -165,6 +166,7 @@ export default function GastosEmpresa() {
   const [pagamentoProgramadaOpen, setPagamentoProgramadaOpen] = useState(false);
   const [selectedVeiculo, setSelectedVeiculo] = useState(null);
   const [selectedProgramada, setSelectedProgramada] = useState(null);
+  const [programadaDefaults, setProgramadaDefaults] = useState(null);
   const [selectedRecuperar, setSelectedRecuperar] = useState(null);
   const [viaVerdeOpen, setViaVerdeOpen] = useState(false);
   const [detalheFixo, setDetalheFixo] = useState(null);
@@ -287,22 +289,14 @@ export default function GastosEmpresa() {
     });
   }, [gastosEmpresa, period.range]);
 
-  const variaveisMes = useMemo(
-    () => summarizeVariaveisMes(gastosEmpresa, getYearMonth()),
-    [gastosEmpresa]
-  );
-
   const viaVerdePendentes = useMemo(
     () => listViaVerdePorConferir(gastosEmpresa),
     [gastosEmpresa]
   );
 
-  const combustivelTotalEmpresa = useMemo(
-    () =>
-      gastosEmpresa
-        .filter((item) => item.estado !== 'previsto' && isCategoriaCombustivel(item.categoria))
-        .reduce((sum, item) => sum + getGastoEmpresaValor(item), 0),
-    [gastosEmpresa]
+  const resumoVeiculos = useMemo(
+    () => summarizeVeiculosNoPeriodo(empresaVeiculos, gastosEmpresa, empresaDespesasProgramadas, period.range),
+    [empresaVeiculos, gastosEmpresa, empresaDespesasProgramadas, period.range]
   );
 
   const proximas = useMemo(
@@ -404,7 +398,7 @@ export default function GastosEmpresa() {
       }
       setCreateOpen(false);
       setGastoDefaults({});
-      setAba('lancamentos');
+      if (aba !== 'veiculos') setAba('lancamentos');
     } catch (error) {
       console.error('[Gastos da Empresa] Falha ao guardar o gasto:', error);
       window.alert('Não foi possível guardar o gasto. Verifique os campos e tente novamente.');
@@ -495,7 +489,10 @@ export default function GastosEmpresa() {
       tipo: 'unico',
       estado: 'pago',
       dataPagamento: getTodayISO(),
-      descricao: categoria === CATEGORIA_COMBUSTIVEL ? `Combustível — ${veiculo.nome}` : `Manutenção — ${veiculo.nome}`,
+      descricao:
+        categoria === CATEGORIA_COMBUSTIVEL
+          ? `Abastecimento — ${veiculo.nome}`
+          : `Manutenção — ${veiculo.nome}`,
     });
   };
 
@@ -505,6 +502,39 @@ export default function GastosEmpresa() {
     () => (empresaVeiculos || []).filter((item) => item && item.ativo !== false),
     [empresaVeiculos]
   );
+
+  const openProgramadaVeiculo = (veiculo, tipo) => {
+    const seguro = tipo === 'seguro';
+    const existing = (empresaDespesasProgramadas || []).find((item) => {
+      if (!item || item.ativo === false || item.veiculoId !== veiculo.id) return false;
+      if (seguro) return item.natureza === DESPESA_NATUREZA.SEGURO;
+      return item.periodicidade === DESPESA_PERIODICIDADE.PARCELAS;
+    });
+    if (existing) {
+      setProgramadaDefaults(null);
+      setSelectedProgramada(existing);
+    } else {
+      setSelectedProgramada(null);
+      setProgramadaDefaults(
+        seguro
+          ? {
+              titulo: `Seguro — ${veiculo.nome}`,
+              natureza: DESPESA_NATUREZA.SEGURO,
+              categoria: 'Seguro das carrinhas',
+              periodicidade: DESPESA_PERIODICIDADE.ANUAL,
+              veiculoId: veiculo.id,
+            }
+          : {
+              titulo: `Financiamento — ${veiculo.nome}`,
+              natureza: DESPESA_NATUREZA.PRESTACAO,
+              categoria: 'Parcelas / financiamento das carrinhas',
+              periodicidade: DESPESA_PERIODICIDADE.PARCELAS,
+              veiculoId: veiculo.id,
+            }
+      );
+    }
+    setProgramadaModalOpen(true);
+  };
 
   const handleSaveVeiculo = (veiculo) => {
     if (selectedVeiculo?.id) updateEmpresaVeiculo(veiculo);
@@ -758,7 +788,7 @@ export default function GastosEmpresa() {
         </div>
       ) : null}
 
-      {aba === 'visao' || aba === 'caixa' || aba === 'lancamentos' ? (
+      {aba === 'visao' || aba === 'caixa' || aba === 'lancamentos' || aba === 'veiculos' ? (
         <PeriodFilter
           presets={PRESETS_GASTOS}
           preset={period.preset}
@@ -1164,6 +1194,7 @@ export default function GastosEmpresa() {
           onYearMonthChange={setAgendaMes}
           onNova={() => {
             setSelectedProgramada(null);
+            setProgramadaDefaults(null);
             setProgramadaModalOpen(true);
           }}
           onAbrir={(item) => openDetalheProgramada(item.programada, item.mesOcorrencia)}
@@ -1195,6 +1226,9 @@ export default function GastosEmpresa() {
               Dados da empresa
             </Button>
           </div>
+          <p className={styles.nota}>
+            As carrinhas, o seguro, o financiamento e os abastecimentos estão na aba Veículos.
+          </p>
           <div className={styles.controleFinanceiroBox}>
             <h3 className={styles.subSectionTitle}>Controlo financeiro</h3>
             <p className={styles.nota}>
@@ -1218,7 +1252,7 @@ export default function GastosEmpresa() {
         </section>
       )}
 
-      {aba === 'configuracoes' && (
+      {aba === 'veiculos' && (
         <section className={styles.configBlock}>
           <div className={shared.sectionHeader}>
             <h2 className={styles.sectionTitle} style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -1237,21 +1271,22 @@ export default function GastosEmpresa() {
             </Button>
           </div>
           <p className={styles.nota}>
-            Combustível deste mês: {formatCurrency(variaveisMes.combustivel)}. Total acumulado:{' '}
-            {formatCurrency(combustivelTotalEmpresa)}.
+            Abastecimento, manutenção, seguro e financiamento de cada carrinha. Os valores abaixo seguem o período seleccionado ({period.label}).
           </p>
-          {veiculosAtivos.length === 0 ? (
+          {resumoVeiculos.linhas.length === 0 ? (
             <p className={styles.meta}>Ainda não há veículos. Adicione o primeiro com «Novo veículo» para associar combustível, manutenção e Via Verde.</p>
           ) : (
             <div className={styles.infoGrid}>
-              {veiculosAtivos.map((veiculo) => (
+              {resumoVeiculos.linhas.map(({ veiculo, custos }) => (
                 <VeiculoFinanceiroCard
                   key={veiculo.id}
                   veiculo={veiculo}
-                  custos={summarizeVeiculoCustos(veiculo, gastosEmpresa, empresaDespesasProgramadas)}
+                  custos={custos}
                   valoresRecuperar={empresaValoresRecuperar.filter((item) => item.veiculoId === veiculo.id)}
                   onCombustivel={() => openGastoVeiculo(veiculo, CATEGORIA_COMBUSTIVEL)}
-                  onManutencao={() => openGastoVeiculo(veiculo, 'Manutenção')}
+                  onManutencao={() => openGastoVeiculo(veiculo, CATEGORIA_MANUTENCAO)}
+                  onSeguro={() => openProgramadaVeiculo(veiculo, 'seguro')}
+                  onFinanciamento={() => openProgramadaVeiculo(veiculo, 'financiamento')}
                   onOutro={() =>
                     openCreateGasto({
                       veiculoId: veiculo.id,
@@ -1307,6 +1342,46 @@ export default function GastosEmpresa() {
               />
             </div>
           )}
+          {resumoVeiculos.linhas.length > 0 ? (
+            <section className={styles.listaSimples} aria-labelledby="resumo-veiculos-title">
+              <h2 id="resumo-veiculos-title" className={styles.sectionTitle}>
+                Resumo dos veículos
+              </h2>
+              <p className={styles.nota}>
+                {period.label}. Soma do que já foi lançado em cada carrinha neste período.
+              </p>
+              <dl className={styles.resumoLinha}>
+                <div>
+                  <dt>Abastecimento</dt>
+                  <dd>{formatCurrency(resumoVeiculos.totais.abastecimento)}</dd>
+                </div>
+                <div>
+                  <dt>Manutenção</dt>
+                  <dd>{formatCurrency(resumoVeiculos.totais.manutencao)}</dd>
+                </div>
+                <div>
+                  <dt>Seguros</dt>
+                  <dd>{formatCurrency(resumoVeiculos.totais.seguros)}</dd>
+                </div>
+                <div>
+                  <dt>Prestações</dt>
+                  <dd>{formatCurrency(resumoVeiculos.totais.prestacoes)}</dd>
+                </div>
+                <div>
+                  <dt>Via Verde</dt>
+                  <dd>{formatCurrency(resumoVeiculos.totais.viaVerde)}</dd>
+                </div>
+                <div>
+                  <dt>Outros</dt>
+                  <dd>{formatCurrency(resumoVeiculos.totais.outros)}</dd>
+                </div>
+                <div>
+                  <dt>Total</dt>
+                  <dd>{formatCurrency(resumoVeiculos.totais.total)}</dd>
+                </div>
+              </dl>
+            </section>
+          ) : null}
         </section>
       )}
 
@@ -1513,8 +1588,10 @@ export default function GastosEmpresa() {
         onClose={() => {
           setProgramadaModalOpen(false);
           setSelectedProgramada(null);
+          setProgramadaDefaults(null);
         }}
         despesa={programadaModalOpen ? selectedProgramada : null}
+        defaults={programadaDefaults}
         onSubmit={handleSaveProgramada}
       />
 
@@ -1555,6 +1632,7 @@ export default function GastosEmpresa() {
         }}
         onEditar={(despesa) => {
           setDetalheFixo(null);
+          setProgramadaDefaults(null);
           setSelectedProgramada(despesa);
           setProgramadaModalOpen(true);
         }}

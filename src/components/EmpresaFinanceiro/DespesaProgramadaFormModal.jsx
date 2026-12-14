@@ -25,10 +25,11 @@ const EMPTY = {
   previsaoMes: '',
   parcelasRestantes: '',
   veiculoId: '',
+  dataFim: '',
   observacao: '',
 };
 
-export default function DespesaProgramadaFormModal({ isOpen, onClose, despesa = null, onSubmit }) {
+export default function DespesaProgramadaFormModal({ isOpen, onClose, despesa = null, defaults = null, onSubmit }) {
   const { gastosEmpresaCategorias, empresaVeiculos = [] } = useApp();
   const isEdit = Boolean(despesa);
   const [form, setForm] = useState(EMPTY);
@@ -40,7 +41,7 @@ export default function DespesaProgramadaFormModal({ isOpen, onClose, despesa = 
   useEffect(() => {
     if (!isOpen) return;
     if (!despesa) {
-      setForm(EMPTY);
+      setForm({ ...EMPTY, ...(defaults || {}) });
       return;
     }
     setForm({
@@ -56,9 +57,10 @@ export default function DespesaProgramadaFormModal({ isOpen, onClose, despesa = 
       previsaoMes: despesa.previsaoMes || '',
       parcelasRestantes: despesa.parcelasRestantes != null ? String(despesa.parcelasRestantes) : '',
       veiculoId: despesa.veiculoId || '',
+      dataFim: String(despesa.dataFim || '').slice(0, 10),
       observacao: despesa.observacao || '',
     });
-  }, [isOpen, despesa]);
+  }, [isOpen, despesa, defaults]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -85,6 +87,7 @@ export default function DespesaProgramadaFormModal({ isOpen, onClose, despesa = 
         recorrenciaConfirmada: form.recorrenciaConfirmada,
         diaVencimento: form.diaVencimento,
         dataInicio: form.dataInicio || null,
+        dataFim: form.dataFim || null,
         duracaoMeses: form.duracaoMeses,
         previsaoMes: form.previsaoMes || null,
         parcelasRestantes: form.parcelasRestantes,
@@ -98,7 +101,20 @@ export default function DespesaProgramadaFormModal({ isOpen, onClose, despesa = 
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={isEdit ? 'Editar despesa programada' : 'Nova despesa programada'}
+      title={
+        despesa?.natureza === DESPESA_NATUREZA.SEGURO || defaults?.natureza === DESPESA_NATUREZA.SEGURO
+          ? isEdit
+            ? 'Seguro'
+            : 'Registar seguro'
+          : despesa?.periodicidade === DESPESA_PERIODICIDADE.PARCELAS ||
+              defaults?.natureza === DESPESA_NATUREZA.PRESTACAO
+            ? isEdit
+              ? 'Financiamento'
+              : 'Registar financiamento'
+            : isEdit
+              ? 'Editar despesa programada'
+              : 'Nova despesa programada'
+      }
       size="lg"
       footer={
         <FormActions>
@@ -200,8 +216,13 @@ export default function DespesaProgramadaFormModal({ isOpen, onClose, despesa = 
             </FormGroup>
           </FormRow>
         )}
+        {form.natureza === DESPESA_NATUREZA.SEGURO && (
+          <FormGroup label="Validade do seguro" hint="Até quando o seguro é válido. Se ficar vazio, usa o início mais a cobertura em meses.">
+            <Input name="dataFim" type="date" value={form.dataFim} onChange={handleChange} />
+          </FormGroup>
+        )}
         {form.periodicidade === DESPESA_PERIODICIDADE.PARCELAS && (
-          <FormGroup label="Parcelas restantes">
+          <FormGroup label="Parcelas restantes" hint="Quantas parcelas faltam pagar neste financiamento.">
             <Input name="parcelasRestantes" type="number" min="0" value={form.parcelasRestantes} onChange={handleChange} />
           </FormGroup>
         )}
