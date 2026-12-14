@@ -7,11 +7,12 @@ import {
   getNaturezaGasto,
   getSeguroFim,
   getTotalRestanteParcelas,
-  getValorGastoNoVeiculo,
   isCategoriaCombustivel,
   isCategoriaManutencao,
   isCategoriaViaVerde,
+  isViaVerdeGeralSemLinhas,
   VALOR_RECUPERAR_STATUS,
+  valorContadoNoVeiculo,
 } from '../../utils/empresaFinanceiroCalculations';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { getVeiculoCombustivelLabel } from '../../utils/empresaIvaRules';
@@ -40,6 +41,7 @@ function periodoSeguro(seguro) {
 export default function VeiculoFinanceiroCard({
   veiculo,
   custos,
+  veiculos = [],
   valoresRecuperar = [],
   onCombustivel,
   onManutencao,
@@ -130,7 +132,12 @@ export default function VeiculoFinanceiroCard({
               {lancamentos.map((gasto) => {
                 const tipo = tipoGasto(gasto);
                 const descricao = String(gasto.descricao || '').trim();
-                const detalhe = descricao && descricao !== tipo ? descricao : '';
+                const parteGeral = isViaVerdeGeralSemLinhas(gasto);
+                const detalhe = parteGeral
+                  ? 'Parte do Via Verde geral'
+                  : descricao && descricao !== tipo
+                    ? descricao
+                    : '';
                 return (
                   <li key={gasto.id} className={styles.veiculoLancamento}>
                     <span>{formatDate(gasto.dataPagamento || gasto.data)}</span>
@@ -138,7 +145,7 @@ export default function VeiculoFinanceiroCard({
                       <strong>{tipo}</strong>
                       {detalhe ? <small>{detalhe}</small> : null}
                     </span>
-                    <strong>{formatCurrency(getValorGastoNoVeiculo(gasto, veiculo))}</strong>
+                    <strong>{formatCurrency(valorContadoNoVeiculo(gasto, veiculo, veiculos))}</strong>
                   </li>
                 );
               })}
@@ -155,6 +162,16 @@ export default function VeiculoFinanceiroCard({
               <span>Total no período</span>
               <strong>{formatCurrency(custos.total || 0)}</strong>
             </li>
+            <li className={styles.fixoPago}>
+              <span>Fixo já pago</span>
+              <strong>{formatCurrency(custos.fixoPago || 0)}</strong>
+            </li>
+            {custos.fixoPrevisto ? (
+              <li className={styles.fixoPrevisto}>
+                <span>Fixo só previsto</span>
+                <strong>{formatCurrency(custos.fixoPrevisto)}</strong>
+              </li>
+            ) : null}
           </ul>
         </section>
       </div>

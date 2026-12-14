@@ -224,19 +224,108 @@ export function getViaVerdeDiferenca(gasto) {
   return roundMoney(getGastoEmpresaValor(gasto) - getViaVerdeDistribuido(gasto));
 }
 
+function veiculosActivos(veiculos = []) {
+  return (veiculos || []).filter((item) => item && item.ativo !== false);
+}
+
+function valorParteComSinal(parte, gasto) {
+  const total = getGastoEmpresaValor(gasto);
+  const absoluto = roundMoney(Math.abs(Number(parte) || 0));
+  if (total < 0) return roundMoney(-absoluto);
+  return absoluto;
+}
+
+/** Parte o valor ao cêntimo para a soma das partes ser exactamente o lançamento. */
+export function repartirValorIgual(total, veiculos = []) {
+  const lista = veiculosActivos(veiculos);
+  const mapa = new Map();
+  const n = lista.length;
+  if (!n) return mapa;
+  const cents = Math.round((Number(total) || 0) * 100);
+  const base = Math.trunc(cents / n);
+  let resto = cents - base * n;
+  const sinalResto = resto < 0 ? -1 : 1;
+  resto = Math.abs(resto);
+  lista.forEach((veiculo, index) => {
+    const extra = index < resto ? sinalResto : 0;
+    mapa.set(veiculo.id, roundMoney((base + extra) / 100));
+  });
+  return mapa;
+}
+
+export function isViaVerdeGeralSemLinhas(gasto) {
+  if (!isCategoriaViaVerde(gasto?.categoria)) return false;
+  if (getViaVerdeDistribuicao(gasto).length > 0) return false;
+  if (gasto?.veiculoId || String(gasto?.veiculo || '').trim()) return false;
+  return getViaVerdeStatus(gasto) === VIA_VERDE_STATUS.GERAL;
+}
+
 export function isGastoDoVeiculo(gasto, veiculo) {
   if (!gasto || !veiculo) return false;
+  if (isCategoriaViaVerde(gasto.categoria)) {
+    const linhas = getViaVerdeDistribuicao(gasto);
+    if (linhas.length > 0) return linhas.some((linha) => linha.veiculoId === veiculo.id);
+  }
   if (gasto.veiculoId && gasto.veiculoId === veiculo.id) return true;
   const nome = String(veiculo.nome || '').trim().toLowerCase();
   if (nome && String(gasto.veiculo || '').trim().toLowerCase() === nome) return true;
-  return getViaVerdeDistribuicao(gasto).some((linha) => linha.veiculoId === veiculo.id);
+  return false;
 }
 
 export function getValorGastoNoVeiculo(gasto, veiculo) {
+  if (!gasto || !veiculo) return 0;
+  if (isCategoriaViaVerde(gasto.categoria)) {
+    const linhas = getViaVerdeDistribuicao(gasto);
+    if (linhas.length > 0) {
+      const linha = linhas.find((item) => item.veiculoId === veiculo.id);
+      if (!linha) return 0;
+      return valorParteComSinal(linha.valor, gasto);
+    }
+  }
   if (!isGastoDoVeiculo(gasto, veiculo)) return 0;
-  const linha = getViaVerdeDistribuicao(gasto).find((item) => item.veiculoId === veiculo.id);
-  if (linha) return roundMoney(Number(linha.valor) || 0);
   return getGastoEmpresaValor(gasto);
+}
+
+/**
+ * Valor que a aba Veículos conta neste veículo.
+ * Linhas de distribuição ganham à carrinha ligada. Via Verde geral, sem linhas,
+ * reparte o valor assinado em partes iguais pelas carrinhas activas, uma vez.
+ */
+export function valorContadoNoVeiculo(gasto, veiculo, veiculos = []) {
+  if (!gasto || !veiculo) return 0;
+  if (isViaVerdeGeralSemLinhas(gasto)) {
+    const activos = veiculosActivos(veiculos);
+    if (!activos.some((item) => item.id === veiculo.id)) return 0;
+    return repartirValorIgual(getGastoEmpresaValor(gasto), activos).get(veiculo.id) || 0;
+  }
+  return getValorGastoNoVeiculo(gasto, veiculo);
+}
+
+export function gastosContadosNoVeiculo(gastos = [], veiculo, veiculos = []) {
+  if (!veiculo) return [];
+  const lista = (veiculos || []).length ? veiculos : [veiculo];
+  return (gastos || []).filter((gasto) => {
+    if (isGastoEmpresaApagado(gasto)) return false;
+    if (isGastoDoVeiculo(gasto, veiculo)) return true;
+    return valorContadoNoVeiculo(gasto, veiculo, lista) !== 0;
+  });
+}
+
+export function isCustoFixoVeiculo(gasto) {
+  if (!gasto) return false;
+  if (
+    isCategoriaViaVerde(gasto.categoria) ||
+    isCategoriaCombustivel(gasto.categoria) ||
+    isCategoriaManutencao(gasto.categoria) ||
+    isCategoriaCarregamento(gasto.categoria)
+  ) {
+    return false;
+  }
+  const natureza = getNaturezaGasto(gasto);
+  if (natureza === DESPESA_NATUREZA.SEGURO || natureza === DESPESA_NATUREZA.PRESTACAO) return true;
+  if (gasto.despesaProgramadaId) return true;
+  if (gasto.tipo === 'recorrente') return true;
+  return false;
 }
 
 export function getGastosDoVeiculo(gastos = [], veiculo) {
@@ -428,12 +517,56 @@ export function summarizeVeiculosNoPeriodo(veiculos = [], gastos = [], programad
       ? gastos || []
       : (gastos || []).filter((gasto) => isDateInPeriod(gasto?.dataPagamento || gasto?.data || '', range));
 
-  const linhas = (veiculos || [])
-    .filter((item) => item && item.ativo !== false)
-    .map((veiculo) => ({
+  const activos = veiculosActivos(veiculos);
+  const efectivos = noPeriodo.filter((gasto) => !isGastoEmpresaApagado(gasto) && gasto?.estado !== 'previsto');
+
+  const linhas = activos.map((veiculo) => {
+    const custos = summarizeVeiculoCustos(veiculo, noPeriodo, programadas, '');
+    const historicoIds = new Set((custos.historico || []).map((item) => item?.id));
+    let viaVerdeExtra = 0;
+    const extraHistorico = [];
+
+    efectivos.forEach((gasto) => {
+      if (!isViaVerdeGeralSemLinhas(gasto)) return;
+      const quota = valorContadoNoVeiculo(gasto, veiculo, activos);
+      if (!quota) return;
+      viaVerdeExtra = roundMoney(viaVerdeExtra + quota);
+      if (!historicoIds.has(gasto.id)) extraHistorico.push(gasto);
+    });
+
+    let fixoPago = 0;
+    let fixoPrevisto = 0;
+    noPeriodo.forEach((gasto) => {
+      if (isGastoEmpresaApagado(gasto) || !isCustoFixoVeiculo(gasto)) return;
+      const valor = getValorGastoNoVeiculo(gasto, veiculo);
+      if (!valor) return;
+      if (gasto.estado === 'pago') fixoPago = roundMoney(fixoPago + valor);
+      else if (gasto.estado === 'previsto') fixoPrevisto = roundMoney(fixoPrevisto + valor);
+    });
+
+    return {
       veiculo,
-      custos: summarizeVeiculoCustos(veiculo, noPeriodo, programadas, ''),
-    }));
+      custos: {
+        ...custos,
+        viaVerde: roundMoney(custos.viaVerde + viaVerdeExtra),
+        total: roundMoney(custos.total + viaVerdeExtra),
+        historico: [...(custos.historico || []), ...extraHistorico],
+        fixoPago,
+        fixoPrevisto,
+      },
+    };
+  });
+
+  let viaVerdePorAtribuir = 0;
+  efectivos.forEach((gasto) => {
+    if (!isCategoriaViaVerde(gasto.categoria)) return;
+    const total = getGastoEmpresaValor(gasto);
+    const atribuido = roundMoney(
+      activos.reduce((sum, veiculo) => sum + valorContadoNoVeiculo(gasto, veiculo, activos), 0)
+    );
+    const resto = roundMoney(total - atribuido);
+    if (resto) viaVerdePorAtribuir = roundMoney(viaVerdePorAtribuir + resto);
+  });
 
   const totais = linhas.reduce(
     (acc, { custos }) => {
@@ -444,10 +577,27 @@ export function summarizeVeiculosNoPeriodo(veiculos = [], gastos = [], programad
       acc.prestacoes = roundMoney(acc.prestacoes + custos.prestacoes);
       acc.outros = roundMoney(acc.outros + custos.outros);
       acc.total = roundMoney(acc.total + custos.total);
+      acc.fixoPago = roundMoney(acc.fixoPago + custos.fixoPago);
+      acc.fixoPrevisto = roundMoney(acc.fixoPrevisto + custos.fixoPrevisto);
       return acc;
     },
-    { abastecimento: 0, manutencao: 0, viaVerde: 0, seguros: 0, prestacoes: 0, outros: 0, total: 0 }
+    {
+      abastecimento: 0,
+      manutencao: 0,
+      viaVerde: 0,
+      seguros: 0,
+      prestacoes: 0,
+      outros: 0,
+      total: 0,
+      fixoPago: 0,
+      fixoPrevisto: 0,
+      viaVerdePorAtribuir: 0,
+    }
   );
+
+  totais.viaVerde = roundMoney(totais.viaVerde + viaVerdePorAtribuir);
+  totais.total = roundMoney(totais.total + viaVerdePorAtribuir);
+  totais.viaVerdePorAtribuir = viaVerdePorAtribuir;
 
   return { linhas, totais };
 }

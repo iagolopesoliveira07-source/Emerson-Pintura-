@@ -555,8 +555,21 @@
   color: var(--color-text);
 }
 
-.veiculoResumo .veiculoTotal {
+.veiculoResumo .veiculoTotal,
+.veiculoResumo .fixoPago,
+.veiculoResumo .fixoPrevisto {
   grid-column: 1 / -1;
+}
+
+.veiculoResumo .fixoPago {
+  margin-top: 0.15rem;
+  padding-top: 0.35rem;
+  border-top: 1px dashed var(--color-border-light);
+  color: var(--color-text);
+}
+
+.veiculoResumo .fixoPrevisto {
+  color: var(--color-text-muted);
 }
 
 @media (max-width: 960px) {

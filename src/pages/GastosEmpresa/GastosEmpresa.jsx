@@ -51,8 +51,8 @@ import {
   DESPESA_NATUREZA,
   DESPESA_PERIODICIDADE,
   formatYearMonth,
-  getGastosDoVeiculo,
-  getValorGastoNoVeiculo,
+  gastosContadosNoVeiculo,
+  valorContadoNoVeiculo,
   getViaVerdeStatus,
   getYearMonth,
   isCategoriaViaVerde,
@@ -1282,6 +1282,7 @@ export default function GastosEmpresa() {
                   key={veiculo.id}
                   veiculo={veiculo}
                   custos={custos}
+                  veiculos={empresaVeiculos}
                   valoresRecuperar={empresaValoresRecuperar.filter((item) => item.veiculoId === veiculo.id)}
                   onCombustivel={() => openGastoVeiculo(veiculo, CATEGORIA_COMBUSTIVEL)}
                   onManutencao={() => openGastoVeiculo(veiculo, CATEGORIA_MANUTENCAO)}
@@ -1327,7 +1328,7 @@ export default function GastosEmpresa() {
                     key: 'valor',
                     label: 'Valor',
                     align: 'right',
-                    render: (row) => formatCurrency(getValorGastoNoVeiculo(row, selectedVeiculo)),
+                    render: (row) => formatCurrency(valorContadoNoVeiculo(row, selectedVeiculo, empresaVeiculos)),
                   },
                   {
                     key: 'estado',
@@ -1335,7 +1336,7 @@ export default function GastosEmpresa() {
                     render: (row) => getGastoEmpresaEstadoLabel(getGastoEmpresaDisplayEstado(row)),
                   },
                 ]}
-                data={[...getGastosDoVeiculo(gastosEmpresa, selectedVeiculo)].sort((a, b) =>
+                data={[...gastosContadosNoVeiculo(gastosEmpresa, selectedVeiculo, empresaVeiculos)].sort((a, b) =>
                   String(b.data || '').localeCompare(String(a.data || ''))
                 )}
                 emptyMessage="Ainda não há gastos neste veículo."
@@ -1348,7 +1349,9 @@ export default function GastosEmpresa() {
                 Resumo dos veículos
               </h2>
               <p className={styles.nota}>
-                {period.label}. Soma do que já foi lançado em cada carrinha neste período.
+                {period.label}. Via Verde ligada a uma carrinha entra só nessa. Se já estiver distribuída, conta a
+                parte de cada uma. Via Verde geral reparte-se em partes iguais pelas carrinhas activas, uma vez.
+                Um desconto (nota de crédito ou valor negativo) reduz o total.
               </p>
               <dl className={styles.resumoLinha}>
                 <div>
@@ -1378,6 +1381,27 @@ export default function GastosEmpresa() {
                 <div>
                   <dt>Total</dt>
                   <dd>{formatCurrency(resumoVeiculos.totais.total)}</dd>
+                </div>
+              </dl>
+              {resumoVeiculos.totais.viaVerdePorAtribuir ? (
+                <p className={styles.nota}>
+                  A Via Verde inclui {formatCurrency(resumoVeiculos.totais.viaVerdePorAtribuir)} ainda sem carrinha.
+                  Esse valor entra uma vez no total e não se repete em cada viatura.
+                </p>
+              ) : null}
+              <h3 className={styles.sectionTitle}>Gasto fixo do período</h3>
+              <p className={styles.nota}>
+                Soma só o que já foi pago de forma fixa neste período: seguro, prestação e outros fixos ligados às
+                carrinhas. O que ainda é só previsto fica à parte e não entra no gasto pago.
+              </p>
+              <dl className={styles.resumoLinha}>
+                <div>
+                  <dt>Gasto fixo pago</dt>
+                  <dd>{formatCurrency(resumoVeiculos.totais.fixoPago)}</dd>
+                </div>
+                <div>
+                  <dt>Fixo só previsto</dt>
+                  <dd>{formatCurrency(resumoVeiculos.totais.fixoPrevisto)}</dd>
                 </div>
               </dl>
             </section>
