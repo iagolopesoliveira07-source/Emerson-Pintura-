@@ -52,6 +52,8 @@ import {
   DESPESA_PERIODICIDADE,
   formatYearMonth,
   gastosContadosNoVeiculo,
+  listarMesesVeiculos,
+  rangeDoMes,
   valorContadoNoVeiculo,
   getViaVerdeStatus,
   getYearMonth,
@@ -142,6 +144,7 @@ export default function GastosEmpresa() {
     updateConfiguracoes,
   } = useApp();
   const period = usePeriodFilter('este_mes', PRESETS_GASTOS);
+  const [mesVeiculos, setMesVeiculos] = useState(() => getYearMonth());
   const [aba, setAba] = useState('visao');
   const [pesquisa, setPesquisa] = useState('');
   const [filtroCategoria, setFiltroCategoria] = useState('');
@@ -294,9 +297,17 @@ export default function GastosEmpresa() {
     [gastosEmpresa]
   );
 
+  const mesesVeiculos = useMemo(() => listarMesesVeiculos(gastosEmpresa), [gastosEmpresa]);
+  const mesVeiculosActivo = mesesVeiculos.includes(mesVeiculos) ? mesVeiculos : mesesVeiculos[0] || getYearMonth();
   const resumoVeiculos = useMemo(
-    () => summarizeVeiculosNoPeriodo(empresaVeiculos, gastosEmpresa, empresaDespesasProgramadas, period.range),
-    [empresaVeiculos, gastosEmpresa, empresaDespesasProgramadas, period.range]
+    () =>
+      summarizeVeiculosNoPeriodo(
+        empresaVeiculos,
+        gastosEmpresa,
+        empresaDespesasProgramadas,
+        rangeDoMes(mesVeiculosActivo)
+      ),
+    [empresaVeiculos, gastosEmpresa, empresaDespesasProgramadas, mesVeiculosActivo]
   );
 
   const proximas = useMemo(
@@ -788,7 +799,7 @@ export default function GastosEmpresa() {
         </div>
       ) : null}
 
-      {aba === 'visao' || aba === 'caixa' || aba === 'lancamentos' || aba === 'veiculos' ? (
+      {aba === 'visao' || aba === 'caixa' || aba === 'lancamentos' ? (
         <PeriodFilter
           presets={PRESETS_GASTOS}
           preset={period.preset}
@@ -1270,8 +1281,23 @@ export default function GastosEmpresa() {
               Novo veículo
             </Button>
           </div>
+          <label className={styles.mesVeiculos}>
+            <span>Mês</span>
+            <select
+              value={mesVeiculosActivo}
+              onChange={(event) => setMesVeiculos(event.target.value)}
+              aria-label="Mês dos veículos"
+            >
+              {mesesVeiculos.map((mes) => (
+                <option key={mes} value={mes}>
+                  {formatYearMonth(mes)}
+                </option>
+              ))}
+            </select>
+          </label>
           <p className={styles.nota}>
-            Seguro, financiamento e lançamentos de cada carrinha. Os gastos detalhados seguem o período seleccionado ({period.label}).
+            {formatYearMonth(mesVeiculosActivo)}. O resumo e o cartão de cada carrinha usam os lançamentos deste mês.
+            Via Verde ligada a uma carrinha entra só nessa. Via Verde sem carrinha reparte-se em partes iguais, uma vez.
           </p>
           {resumoVeiculos.linhas.length === 0 ? (
             <p className={styles.meta}>Ainda não há veículos. Adicione o primeiro com «Novo veículo» para associar combustível, manutenção e Via Verde.</p>
@@ -1349,9 +1375,8 @@ export default function GastosEmpresa() {
                 Resumo dos veículos
               </h2>
               <p className={styles.nota}>
-                {period.label}. Via Verde ligada a uma carrinha entra só nessa. Se já estiver distribuída, conta a
-                parte de cada uma. Via Verde geral reparte-se em partes iguais pelas carrinhas activas, uma vez.
-                Um desconto (nota de crédito ou valor negativo) reduz o total.
+                {formatYearMonth(mesVeiculosActivo)}. Soma do que foi lançado neste mês. Via Verde sem carrinha
+                reparte-se pelas carrinhas activas e um desconto reduz o total.
               </p>
               <dl className={styles.resumoLinha}>
                 <div>
@@ -1391,7 +1416,7 @@ export default function GastosEmpresa() {
               ) : null}
               <h3 className={styles.sectionTitle}>Gasto fixo do período</h3>
               <p className={styles.nota}>
-                Soma só o que já foi pago de forma fixa neste período: seguro, prestação e outros fixos ligados às
+                Soma só o que já foi pago de forma fixa neste mês: seguro, prestação e outros fixos ligados às
                 carrinhas. O que ainda é só previsto fica à parte e não entra no gasto pago.
               </p>
               <dl className={styles.resumoLinha}>

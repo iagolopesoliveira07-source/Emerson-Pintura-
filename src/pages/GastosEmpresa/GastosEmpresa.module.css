@@ -46,6 +46,25 @@
   color: var(--color-text-muted);
 }
 
+.mesVeiculos {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.mesVeiculos select {
+  font: inherit;
+  font-weight: 500;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-card);
+  color: var(--color-text);
+}
+
 .sectionTitle {
   margin: 0 0 0.75rem;
   font-size: 1rem;

@@ -65,7 +65,7 @@ export default function VeiculoFinanceiroCard({
   const lancamentos = [...(custos.historico || [])]
     .filter((item) => item && item.estado !== 'previsto')
     .sort((a, b) =>
-      String(b.dataPagamento || b.data || '').localeCompare(String(a.dataPagamento || a.data || ''))
+      String(b.data || b.dataPagamento || '').localeCompare(String(a.data || a.dataPagamento || ''))
     );
 
   return (
@@ -124,9 +124,9 @@ export default function VeiculoFinanceiroCard({
         </section>
 
         <section className={styles.veiculoBloco}>
-          <h4>Gastos neste período</h4>
+          <h4>Gastos deste mês</h4>
           {lancamentos.length === 0 ? (
-            <p className={styles.veiculoMeta}>Sem lançamentos neste período.</p>
+            <p className={styles.veiculoMeta}>Sem lançamentos neste mês.</p>
           ) : (
             <ul className={styles.veiculoLancamentos}>
               {lancamentos.map((gasto) => {
@@ -134,13 +134,13 @@ export default function VeiculoFinanceiroCard({
                 const descricao = String(gasto.descricao || '').trim();
                 const parteGeral = isViaVerdeGeralSemLinhas(gasto);
                 const detalhe = parteGeral
-                  ? 'Parte do Via Verde geral'
+                  ? 'Parte da Via Verde'
                   : descricao && descricao !== tipo
                     ? descricao
                     : '';
                 return (
                   <li key={gasto.id} className={styles.veiculoLancamento}>
-                    <span>{formatDate(gasto.dataPagamento || gasto.data)}</span>
+                    <span>{formatDate(gasto.data || gasto.dataPagamento)}</span>
                     <span>
                       <strong>{tipo}</strong>
                       {detalhe ? <small>{detalhe}</small> : null}

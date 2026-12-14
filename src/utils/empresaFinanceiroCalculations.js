@@ -253,11 +253,45 @@ export function repartirValorIgual(total, veiculos = []) {
   return mapa;
 }
 
+/** Via Verde lançada sem carrinha e sem distribuição. Reparte-se uma vez pelas carrinhas activas. */
 export function isViaVerdeGeralSemLinhas(gasto) {
   if (!isCategoriaViaVerde(gasto?.categoria)) return false;
   if (getViaVerdeDistribuicao(gasto).length > 0) return false;
   if (gasto?.veiculoId || String(gasto?.veiculo || '').trim()) return false;
-  return getViaVerdeStatus(gasto) === VIA_VERDE_STATUS.GERAL;
+  return true;
+}
+
+export function rangeDoMes(yearMonth) {
+  const [year, month] = String(yearMonth || '').split('-').map(Number);
+  if (!year || !month) return { inicio: null, fim: null };
+  const last = new Date(year, month, 0).getDate();
+  const mm = String(month).padStart(2, '0');
+  return {
+    inicio: `${year}-${mm}-01`,
+    fim: `${year}-${mm}-${String(last).padStart(2, '0')}`,
+  };
+}
+
+/** Do mês actual até ao lançamento mais antigo, para o selector da aba Veículos. */
+export function listarMesesVeiculos(gastos = [], today = getTodayISO()) {
+  const atual = String(today || '').slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(atual)) return [];
+  let maisAntigo = atual;
+  (gastos || []).forEach((gasto) => {
+    [gasto?.data, gasto?.dataPagamento, gasto?.dataVencimento].forEach((valor) => {
+      const mes = String(valor || '').slice(0, 7);
+      if (/^\d{4}-\d{2}$/.test(mes) && mes <= atual && mes < maisAntigo) maisAntigo = mes;
+    });
+  });
+  const meses = [];
+  let cursor = atual;
+  let guard = 0;
+  while (cursor && cursor >= maisAntigo && guard < 240) {
+    meses.push(cursor);
+    cursor = addMonthsToYearMonth(cursor, -1);
+    guard += 1;
+  }
+  return meses;
 }
 
 export function isGastoDoVeiculo(gasto, veiculo) {
@@ -288,7 +322,7 @@ export function getValorGastoNoVeiculo(gasto, veiculo) {
 
 /**
  * Valor que a aba Veículos conta neste veículo.
- * Linhas de distribuição ganham à carrinha ligada. Via Verde geral, sem linhas,
+ * Linhas de distribuição ganham à carrinha ligada. Via Verde sem carrinha
  * reparte o valor assinado em partes iguais pelas carrinhas activas, uma vez.
  */
 export function valorContadoNoVeiculo(gasto, veiculo, veiculos = []) {
