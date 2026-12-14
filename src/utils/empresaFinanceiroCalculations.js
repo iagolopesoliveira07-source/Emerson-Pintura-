@@ -2,6 +2,7 @@ import { generateId } from '../services/storageService';
 import { formatCurrency, getTodayISO } from './formatters';
 import { roundMoney } from './ivaCalculations';
 import { addDaysToDate, addPeriodoToDate, getGastoEmpresaValor, isGastoEmpresaApagado } from './gastoEmpresaCalculations';
+import { isDateInPeriod } from './periodFilter';
 import {
   CATEGORIA_COMBUSTIVEL,
   CATEGORIA_MANUTENCAO,
@@ -412,8 +413,41 @@ export function getPeriodicidadeMeses(periodicidade) {
 }
 
 export function getSeguroFim(programada) {
-  if (!programada?.dataInicio || !programada.duracaoMeses) return programada?.dataFim || '';
+  if (!programada) return '';
+  if (programada.dataFim) return String(programada.dataFim).slice(0, 10);
+  if (!programada.dataInicio || !programada.duracaoMeses) return '';
   return addMonthsToDate(programada.dataInicio, Number(programada.duracaoMeses));
+}
+
+/** Gastos já lançados nas carrinhas activas, no período do filtro (data de pagamento, ou a data do lançamento). */
+export function summarizeVeiculosNoPeriodo(veiculos = [], gastos = [], programadas = [], range = null) {
+  const noPeriodo =
+    !range?.inicio && !range?.fim
+      ? gastos || []
+      : (gastos || []).filter((gasto) => isDateInPeriod(gasto?.dataPagamento || gasto?.data || '', range));
+
+  const linhas = (veiculos || [])
+    .filter((item) => item && item.ativo !== false)
+    .map((veiculo) => ({
+      veiculo,
+      custos: summarizeVeiculoCustos(veiculo, noPeriodo, programadas, ''),
+    }));
+
+  const totais = linhas.reduce(
+    (acc, { custos }) => {
+      acc.abastecimento = roundMoney(acc.abastecimento + custos.combustivel);
+      acc.manutencao = roundMoney(acc.manutencao + custos.manutencao);
+      acc.viaVerde = roundMoney(acc.viaVerde + custos.viaVerde);
+      acc.seguros = roundMoney(acc.seguros + custos.seguros);
+      acc.prestacoes = roundMoney(acc.prestacoes + custos.prestacoes);
+      acc.outros = roundMoney(acc.outros + custos.outros);
+      acc.total = roundMoney(acc.total + custos.total);
+      return acc;
+    },
+    { abastecimento: 0, manutencao: 0, viaVerde: 0, seguros: 0, prestacoes: 0, outros: 0, total: 0 }
+  );
+
+  return { linhas, totais };
 }
 
 function nextDateWithDay(dia, fromISO) {
