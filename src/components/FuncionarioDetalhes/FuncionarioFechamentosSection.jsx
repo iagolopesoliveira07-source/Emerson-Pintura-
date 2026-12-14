@@ -17,6 +17,7 @@ export default function FuncionarioFechamentosSection({
   diarias = [],
   empresaNome = 'Emerson Pinturas',
   funcionarioValorDiaria = null,
+  valoresAcerto = [],
   onCorrigir,
 }) {
   const [selected, setSelected] = useState(null);
@@ -208,9 +209,12 @@ export default function FuncionarioFechamentosSection({
         diarias={diarias}
         empresaNome={empresaNome}
         funcionarioValorDiaria={funcionarioValorDiaria ?? funcionario?.valorDiaria}
+        funcionario={funcionario}
+        valoresAcerto={valoresAcerto}
+        fechamentosPagamento={fechamentosPagamento}
         onCorrigir={
           onCorrigir
-            ? (snapshot, observacao) => onCorrigir(selected?.id, snapshot, observacao)
+            ? (payload) => onCorrigir(selectedLive?.id || selected?.id, payload)
             : undefined
         }
       />
