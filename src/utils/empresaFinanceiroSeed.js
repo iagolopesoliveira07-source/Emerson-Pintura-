@@ -18,7 +18,25 @@ const VEICULO_KEYS = {
   CHAPOLIM: 'veiculo-chapolim',
   ZAFIRA: 'veiculo-zafira',
   VANZONA: 'veiculo-vanzona',
+  CARRINHA_ELETRICA: 'veiculo-carrinha-eletrica',
 };
+
+const SEGURO_CARRINHA_ELETRICA = 'seguro-carrinha-eletrica';
+
+function normalizarNome(valor) {
+  return String(valor || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+function veiculoEhCarrinhaEletrica(item) {
+  if (!item || item.ativo === false) return false;
+  const nome = normalizarNome(item.nome);
+  const matricula = String(item.matricula || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
+  return nome === 'carrinha eletrica' || matricula === 'cn41jq';
+}
 
 function buildSeedVeiculos() {
   return [
@@ -53,6 +71,13 @@ function buildSeedVeiculos() {
       nome: 'Vanzona',
       propriedadeEmpresa: true,
       ...VEICULO_PERFIS_CONHECIDOS[VEICULO_KEYS.VANZONA],
+    }),
+    createVeiculo({
+      seedKey: VEICULO_KEYS.CARRINHA_ELETRICA,
+      nome: 'Carrinha elétrica',
+      matricula: 'CN 41 JQ',
+      combustivel: 'eletrico',
+      propriedadeEmpresa: true,
     }),
   ];
 }
@@ -200,6 +225,19 @@ function buildSeedDespesas(veiculoIds) {
       observacao: 'Pagamento informado para novembro de 2026.',
     }),
     createDespesaProgramada({
+      seedKey: SEGURO_CARRINHA_ELETRICA,
+      titulo: 'Seguro — Carrinha elétrica',
+      natureza: DESPESA_NATUREZA.SEGURO,
+      categoria: 'Seguro das carrinhas',
+      valor: 267.21,
+      periodicidade: DESPESA_PERIODICIDADE.UNICA,
+      recorrenciaConfirmada: false,
+      dataInicio: '2026-11-24',
+      dataFim: '2027-02-23',
+      veiculoId: veiculoIds[VEICULO_KEYS.CARRINHA_ELETRICA],
+      observacao: 'Seguro de 24/11/2026 a 23/02/2027. Custo 267,21 €.',
+    }),
+    createDespesaProgramada({
       seedKey: 'impic-anual',
       titulo: 'IMPIC',
       natureza: DESPESA_NATUREZA.IMPOSTO,
@@ -340,6 +378,14 @@ export function applyEmpresaFinanceiroSeed({
       if (existing) veiculoIds[veiculo.seedKey] = existing.id;
       return;
     }
+    if (veiculo.seedKey === VEICULO_KEYS.CARRINHA_ELETRICA) {
+      const existente = veiculosNext.find((item) => veiculoEhCarrinhaEletrica(item));
+      if (existente) {
+        veiculoIds[veiculo.seedKey] = existente.id;
+        applied.add(veiculo.seedKey);
+        return;
+      }
+    }
     const created = { ...veiculo, id: generateId() };
     veiculosNext.push(created);
     veiculoIds[veiculo.seedKey] = created.id;
@@ -351,6 +397,20 @@ export function applyEmpresaFinanceiroSeed({
     if (applied.has(despesa.seedKey) || hasSeedKey(programadasNext, despesa.seedKey)) {
       applied.add(despesa.seedKey);
       return;
+    }
+    if (despesa.seedKey === SEGURO_CARRINHA_ELETRICA) {
+      if (!despesa.veiculoId) return;
+      const jaTemSeguro = programadasNext.some(
+        (item) =>
+          item &&
+          item.ativo !== false &&
+          item.veiculoId === despesa.veiculoId &&
+          item.natureza === DESPESA_NATUREZA.SEGURO
+      );
+      if (jaTemSeguro) {
+        applied.add(despesa.seedKey);
+        return;
+      }
     }
     programadasNext.push({ ...despesa, id: generateId() });
     applied.add(despesa.seedKey);

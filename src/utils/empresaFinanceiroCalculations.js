@@ -95,6 +95,7 @@ export function createVeiculo({
   notas = '',
   ativo = true,
   modelo = '',
+  matricula = '',
   combustivel = null,
   ivaDedutivelPercent = null,
   regraFiscal = null,
@@ -109,6 +110,7 @@ export function createVeiculo({
     notas: String(notas || '').trim(),
     ativo: ativo !== false,
     modelo: String(modelo || '').trim(),
+    matricula: String(matricula || '').trim(),
     combustivel: combustivel || null,
     ivaDedutivelPercent:
       ivaDedutivelPercent == null || ivaDedutivelPercent === '' ? null : Number(ivaDedutivelPercent),
