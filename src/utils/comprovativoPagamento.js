@@ -212,7 +212,8 @@ export function buildAjustesComprovativo(preview) {
     const valor = roundMoney(item.valor);
     if (!(valor > 0)) return;
     if (item.tipo === 'desconto') {
-      const categoria = inferCategoriaDesconto(item.descricao);
+      const categoria =
+        item.categoria === 'adiantamento' ? 'adiantamento' : inferCategoriaDesconto(item.descricao);
       if (categoria === 'adiantamento') {
         pushAdiantamento(adiantamentos, {
           descricao: item.descricao || 'Adiantamento',

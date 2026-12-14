@@ -45,6 +45,13 @@ import { desfazerLancamentoDesconto } from '../utils/commitmentCalculations';
 import { getReferenciaMesAno } from '../utils/semanaMesCalculations';
 import { buildComprovativoSnapshot, getDiasOffDoFechamento } from '../utils/comprovativoPagamento';
 import {
+  aindaNaoAplicado,
+  getDiariasElegiveisCorrecao,
+  idsJaAplicadosNoFechamento,
+  montarFechamentoCorrigido,
+  planearDiariasDaCorrecao,
+} from '../utils/correcaoPagamento';
+import {
   applyHotelDommeRemoval,
   collectHotelDommeRemovalPlan,
   migrateHotelDommeData,
@@ -508,6 +515,38 @@ function reducer(state, action) {
           : state.funcionarios,
         valoresAcerto: state.valoresAcerto.map((v) => acertoMap.get(v.id) || v),
         gastos: [...state.gastos, ...gastos],
+      };
+    }
+    case 'CORRIGIR_FECHAMENTO_PAGAMENTO': {
+      const {
+        fechamento,
+        pagamento = null,
+        diariasUpdates = [],
+        funcionarioUpdate = null,
+        valoresAcertoUpdates = [],
+        gastos = [],
+      } = action.payload;
+      const diariaMap = new Map(diariasUpdates.map((item) => [item.id, item]));
+      const acertoMap = new Map(valoresAcertoUpdates.map((item) => [item.id, item]));
+      const pagamentos = pagamento
+        ? state.pagamentos.some((item) => item.id === pagamento.id)
+          ? state.pagamentos.map((item) => (item.id === pagamento.id ? pagamento : item))
+          : [...state.pagamentos, pagamento]
+        : state.pagamentos;
+      return {
+        ...state,
+        fechamentosPagamento: state.fechamentosPagamento.map((item) =>
+          item.id === fechamento.id ? fechamento : item
+        ),
+        pagamentos,
+        diarias: state.diarias.map((item) => diariaMap.get(item.id) || item),
+        funcionarios: funcionarioUpdate
+          ? state.funcionarios.map((item) =>
+              item.id === funcionarioUpdate.id ? funcionarioUpdate : item
+            )
+          : state.funcionarios,
+        valoresAcerto: state.valoresAcerto.map((item) => acertoMap.get(item.id) || item),
+        gastos: gastos.length ? [...state.gastos, ...gastos] : state.gastos,
       };
     }
     case 'UPDATE_FECHAMENTO_PAGAMENTO':
@@ -1299,6 +1338,231 @@ export function AppProvider({ children }) {
     [state.fechamentosPagamento, state.pagamentos]
   );
 
+  const corrigirFechamentoPagamento = useCallback(
+    (fechamentoId, payload) => {
+      const fechamento = state.fechamentosPagamento.find((item) => item.id === fechamentoId);
+      if (!fechamento) return { error: 'Pagamento não encontrado.' };
+      const funcionario = state.funcionarios.find((item) => item.id === fechamento.funcionarioId);
+      if (!funcionario) return { error: 'Funcionário não encontrado.' };
+      if (isParceiroFuncionario(funcionario)) {
+        return { error: 'Parceiros não entram no fechamento de pagamento.' };
+      }
+
+      const preview = buildPaymentPreview({
+        funcionario,
+        funcionarioId: funcionario.id,
+        diarias: state.diarias,
+        valoresAcerto: state.valoresAcerto,
+        fechamentosPagamento: state.fechamentosPagamento,
+        selections: payload.selections,
+        referenceDate: payload.data,
+        ajustesManuais: payload.ajustesManuais,
+        diariasElegiveis: getDiariasElegiveisCorrecao(
+          funcionario.id,
+          state.diarias,
+          state.fechamentosPagamento,
+          fechamento,
+          state.funcionarios
+        ),
+      });
+
+      if (
+        !canConfirmFechamento(preview, payload.selections, null, payload.ajustesManuais)
+      ) {
+        return { error: 'Seleccione diárias, descontos ou valores manuais para corrigir o pagamento.' };
+      }
+
+      const data = payload.data || fechamento.data || new Date().toISOString().slice(0, 10);
+      const frequencia = getFrequenciaPagamento(funcionario);
+      const paymentPeriod = getCurrentPaymentPeriod(frequencia, data);
+      const tipoPagamento = payload.tipoPagamento || fechamento.tipoPagamento || frequenciaToTipoPagamento(frequencia);
+      const semanaMes = payload.semanaMes ?? null;
+      const referencia = buildReferenciaPagamento(tipoPagamento, data, payload.referencia, semanaMes);
+      const referenciaMes =
+        tipoPagamento === 'Mensal'
+          ? buildReferenciaMes(data)
+          : payload.referenciaMes || fechamento.referenciaMes || getReferenciaMesAno(data);
+      const mesmaData = data === fechamento.data;
+
+      const jaAplicados = idsJaAplicadosNoFechamento(fechamento);
+      const parcelasNovas = (preview.parcelasSelecionadas || []).filter((item) =>
+        aindaNaoAplicado(jaAplicados.parcelaIds, item.commitmentId)
+      );
+      const recorrentesNovos = (preview.recorrentesSelecionados || []).filter((item) =>
+        aindaNaoAplicado(jaAplicados.recorrenteIds, item.commitmentId)
+      );
+      const acertosNovos = (preview.acertosSelecionados || []).filter((item) =>
+        aindaNaoAplicado(jaAplicados.acertoIds, item.id)
+      );
+
+      const applyDetails = {
+        data,
+        semana: semanaMes,
+        fechamentoId: fechamento.id,
+        mesAno: referenciaMes,
+      };
+      let funcionarioUpdate = null;
+      if (parcelasNovas.length || recorrentesNovos.length) {
+        const parcelasAplicadas = applyParcelasToFuncionario(funcionario, parcelasNovas, applyDetails);
+        if (parcelasAplicadas?.error) return parcelasAplicadas;
+        const recorrentesAplicados = applyRecorrentesToFuncionario(
+          parcelasAplicadas.funcionario,
+          recorrentesNovos,
+          applyDetails
+        );
+        if (recorrentesAplicados?.error) return recorrentesAplicados;
+        funcionarioUpdate = recorrentesAplicados.funcionario;
+      }
+
+      const valoresAcertoUpdates = [];
+      const gastos = [];
+      for (const item of acertosNovos) {
+        const result = confirmAcerto(item);
+        if (result.error) return result;
+        valoresAcertoUpdates.push(result.item);
+        const utilizado = result.item.acerto?.valorUtilizado || 0;
+        if (utilizado > 0) {
+          gastos.push({
+            id: generateId(),
+            descricao: `${item.motivo} — acerto (${funcionario.nome})`,
+            categoria: 'Material',
+            valor: utilizado,
+            data: result.item.acerto.dataAcerto,
+            obraId: item.obraId,
+            fornecedor: funcionario.nome,
+            observacao: item.observacao || '',
+            fechamentoPagamentoId: fechamento.id,
+            createdAt: new Date().toISOString(),
+          });
+        }
+      }
+
+      const diariasSelecionadas = preview.diariasSelecionadas || [];
+      const snapshot = buildComprovativoSnapshot({
+        funcionarioNome: funcionario.nome,
+        preview,
+        dataPagamento: data,
+        empresaNome: state.configuracoes?.nomeEmpresa || 'Emerson Pinturas',
+        diariaFixa: funcionario.valorDiaria,
+        funcionarioValorDiaria: funcionario.valorDiaria,
+        diasOff: getDiasOffDoFechamento(
+          state.diarias,
+          funcionario.id,
+          diariasSelecionadas,
+          mesmaData
+            ? { inicio: fechamento.periodoInicio, fim: fechamento.periodoFim }
+            : paymentPeriod
+        ),
+      });
+
+      let pagamento = null;
+      const pagamentoExistente = fechamento.pagamentoId
+        ? state.pagamentos.find((item) => item.id === fechamento.pagamentoId)
+        : state.pagamentos.find((item) => item.fechamentoPagamentoId === fechamento.id);
+      if (pagamentoExistente) {
+        pagamento = {
+          ...pagamentoExistente,
+          valor: preview.totalPago,
+          data,
+          descricao: buildPagamentoDescricao({ referencia, data }),
+          observacao: payload.observacao?.trim() || pagamentoExistente.observacao || '',
+          updatedAt: new Date().toISOString(),
+        };
+      } else if (preview.totalPago > 0) {
+        pagamento = {
+          id: generateId(),
+          tipo: 'Pagamento a funcionário',
+          descricao: buildPagamentoDescricao({ referencia, data }),
+          valor: preview.totalPago,
+          data,
+          obraId: null,
+          pessoaRelacionada: funcionario.nome,
+          metodoPagamento: 'Transferência',
+          observacao: payload.observacao?.trim() || '',
+          fechamentoPagamentoId: fechamento.id,
+          createdAt: new Date().toISOString(),
+        };
+      }
+
+      const next = montarFechamentoCorrigido({
+        fechamento,
+        funcionarioNome: funcionario.nome,
+        preview,
+        tipoPagamento,
+        referencia,
+        referenciaMes,
+        semanaMes,
+        observacao: payload.observacao,
+        pagamentoId: pagamento?.id || fechamento.pagamentoId || null,
+        data,
+        periodoInicio: mesmaData
+          ? fechamento.periodoInicio || paymentPeriod?.inicio || null
+          : paymentPeriod?.inicio || null,
+        periodoFim: mesmaData
+          ? fechamento.periodoFim || paymentPeriod?.fim || null
+          : paymentPeriod?.fim || null,
+        snapshot,
+        correcaoObservacao: payload.correcaoObservacao,
+      });
+
+      if (funcionarioUpdate) {
+        const lancamentosDesconto = [];
+        const listas = ['descontosMensais', 'alugueis'];
+        listas.forEach((key) => {
+          (funcionarioUpdate[key] || []).forEach((item) => {
+            const entry = [...(item.historicoParcelas || []), ...(item.historicoDescontos || [])]
+              .filter((linha) => linha.fechamentoId === fechamento.id)
+              .slice(-1)[0];
+            if (!entry) return;
+            lancamentosDesconto.push({ commitmentId: item.id, lancamentoId: entry.id, valor: entry.valor });
+          });
+        });
+        next.parcelasRegistradas = (next.parcelasRegistradas || []).map((linha) => {
+          const hit = lancamentosDesconto.find((item) => item.commitmentId === linha.commitmentId);
+          return hit && !linha.lancamentoId
+            ? { ...linha, lancamentoId: hit.lancamentoId, valor: hit.valor ?? linha.valor }
+            : linha;
+        });
+        next.recorrentesAplicados = (next.recorrentesAplicados || []).map((linha) => {
+          const hit = lancamentosDesconto.find((item) => item.commitmentId === linha.commitmentId);
+          return hit && !linha.lancamentoId
+            ? { ...linha, lancamentoId: hit.lancamentoId, valor: hit.valor ?? linha.valor }
+            : linha;
+        });
+      }
+
+      const diariasUpdates = planearDiariasDaCorrecao({
+        diarias: state.diarias,
+        fechamentosPagamento: state.fechamentosPagamento,
+        fechamento,
+        diariasSelecionadas,
+        data,
+      });
+
+      dispatch({
+        type: 'CORRIGIR_FECHAMENTO_PAGAMENTO',
+        payload: {
+          fechamento: next,
+          pagamento,
+          diariasUpdates,
+          funcionarioUpdate,
+          valoresAcertoUpdates,
+          gastos,
+        },
+      });
+
+      return { fechamento: next };
+    },
+    [
+      state.fechamentosPagamento,
+      state.funcionarios,
+      state.diarias,
+      state.valoresAcerto,
+      state.pagamentos,
+      state.configuracoes,
+    ]
+  );
+
   const addGasto = useCallback((gasto) => {
     const salvarFornecedor = gasto?.salvarFornecedor === true;
     const fiscal = gasto?.salvarFornecedorFiscal;
@@ -1579,6 +1843,7 @@ export function AppProvider({ children }) {
     executarFechamentoPagamento,
     desfazerDescontoLancamento,
     corrigirComprovativoPagamento,
+    corrigirFechamentoPagamento,
     addGasto,
     updateGasto,
     deleteGasto,

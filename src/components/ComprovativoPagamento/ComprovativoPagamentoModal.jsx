@@ -3,7 +3,7 @@ import Modal from '../Modal/Modal';
 import Button from '../Button/Button';
 import { FormActions } from '../Form/Form';
 import ComprovativoPagamentoView from './ComprovativoPagamentoView';
-import CorrigirPagamentoModal from './CorrigirPagamentoModal';
+import FecharPagamentoModal from '../FuncionarioDetalhes/FecharPagamentoModal';
 import {
   buildComprovativoPublicUrl,
   getComprovativoPagamento,
@@ -20,6 +20,9 @@ export default function ComprovativoPagamentoModal({
   empresaNome = 'Emerson Pinturas',
   funcionarioValorDiaria = null,
   onCorrigir,
+  funcionario = null,
+  valoresAcerto = [],
+  fechamentosPagamento = [],
 }) {
   const [feedback, setFeedback] = useState('');
   const [corrigirOpen, setCorrigirOpen] = useState(false);
@@ -73,7 +76,7 @@ export default function ComprovativoPagamentoModal({
         size="lg"
         footer={
           <FormActions>
-            {onCorrigir && !mostrarOriginal ? (
+            {onCorrigir && funcionario && !mostrarOriginal ? (
               <Button variant="secondary" type="button" onClick={() => setCorrigirOpen(true)}>
                 Corrigir pagamento
               </Button>
@@ -109,16 +112,23 @@ export default function ComprovativoPagamentoModal({
         {feedback ? <p className={styles.correcao}>{feedback}</p> : null}
       </Modal>
 
-      {onCorrigir ? (
-        <CorrigirPagamentoModal
+      {onCorrigir && funcionario ? (
+        <FecharPagamentoModal
           isOpen={corrigirOpen}
           onClose={() => setCorrigirOpen(false)}
-          comprovativo={comprovativo}
-          onConfirm={(snapshot, observacao) => {
-            onCorrigir(snapshot, observacao);
+          modo="corrigir"
+          fechamento={fechamento}
+          funcionario={funcionario}
+          diarias={diarias}
+          valoresAcerto={valoresAcerto}
+          fechamentosPagamento={fechamentosPagamento}
+          onConfirm={async (payload) => {
+            const result = await onCorrigir(payload);
+            if (result?.error) return result;
             setCorrigirOpen(false);
             setMostrarOriginal(false);
             setFeedback('Correcção registada. O comprovativo original ficou preservado.');
+            return result;
           }}
         />
       ) : null}

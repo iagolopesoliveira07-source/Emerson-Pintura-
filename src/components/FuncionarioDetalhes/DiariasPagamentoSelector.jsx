@@ -14,6 +14,7 @@ export default function DiariasPagamentoSelector({
   diarias = [],
   selectedIds = [],
   onChange,
+  emptyMessage = 'Nenhuma diária pendente neste funcionário.',
 }) {
   const weeks = groupDiariasPendentesPorSemana(diarias);
   const selected = new Set(selectedIds);
@@ -43,7 +44,7 @@ export default function DiariasPagamentoSelector({
   };
 
   if (weeks.length === 0) {
-    return <p className={styles.infoText}>Nenhuma diária pendente neste funcionário.</p>;
+    return <p className={styles.infoText}>{emptyMessage}</p>;
   }
 
   return (

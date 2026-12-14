@@ -40,11 +40,12 @@ export default function Pagamentos() {
     diarias = [],
     funcionarios = [],
     fechamentosPagamento = [],
+    valoresAcerto = [],
     configuracoes,
     addPagamento,
     updatePagamento,
     deletePagamento,
-    corrigirComprovativoPagamento,
+    corrigirFechamentoPagamento,
   } = useApp();
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -94,15 +95,21 @@ export default function Pagamentos() {
     );
   }, [comprovativoFechamento, fechamentosPagamento]);
 
-  const comprovativoValorDiaria = useMemo(() => {
+  const funcionarioComprovativo = useMemo(() => {
     if (!comprovativoLive) return null;
-    const funcionario = funcionarios.find(
-      (item) =>
-        item.id === comprovativoLive.funcionarioId ||
-        item.nome === comprovativoLive.funcionarioNome
+    return (
+      funcionarios.find(
+        (item) =>
+          item.id === comprovativoLive.funcionarioId ||
+          item.nome === comprovativoLive.funcionarioNome
+      ) || {
+        id: comprovativoLive.funcionarioId,
+        nome: comprovativoLive.funcionarioNome || 'Funcionário',
+        valorDiaria: null,
+      }
     );
-    return funcionario?.valorDiaria ?? null;
   }, [comprovativoLive, funcionarios]);
+  const comprovativoValorDiaria = funcionarioComprovativo?.valorDiaria ?? null;
 
   const recebimentos = visiblePagamentos.filter((p) => p.tipo === 'Recebimento de cliente');
   const pagamentosSaida = visiblePagamentos.filter((p) => p.tipo !== 'Recebimento de cliente');
@@ -286,12 +293,16 @@ export default function Pagamentos() {
         diarias={diarias}
         empresaNome={configuracoes?.nomeEmpresa || 'Emerson Pinturas'}
         funcionarioValorDiaria={comprovativoValorDiaria}
-        onCorrigir={(snapshot, observacao) => {
-          if (!comprovativoLive?.id) return;
-          const result = corrigirComprovativoPagamento(comprovativoLive.id, { snapshot, observacao });
-          if (result?.error) return;
+        funcionario={funcionarioComprovativo}
+        valoresAcerto={valoresAcerto}
+        fechamentosPagamento={fechamentosPagamento}
+        onCorrigir={(payload) => {
+          if (!comprovativoLive?.id) return { error: 'Pagamento não encontrado.' };
+          const result = corrigirFechamentoPagamento(comprovativoLive.id, payload);
+          if (result?.error) return result;
           if (result?.fechamento) setComprovativoFechamento(result.fechamento);
           showSuccess('Pagamento corrigido. O comprovativo original foi preservado.');
+          return result;
         }}
       />
 

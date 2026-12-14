@@ -66,7 +66,7 @@ export default function FuncionarioDetalhes() {
     updateFuncionario,
     deleteFuncionario,
     executarFechamentoPagamento,
-    corrigirComprovativoPagamento,
+    corrigirFechamentoPagamento,
     marcarDiariaComoPaga,
     updateDiaria,
     configuracoes,
@@ -474,10 +474,12 @@ export default function FuncionarioDetalhes() {
         diarias={diarias}
         empresaNome={configuracoes?.nomeEmpresa || 'Emerson Pinturas'}
         funcionarioValorDiaria={func.valorDiaria}
-        onCorrigir={(fechamentoId, snapshot, observacao) => {
-          const result = corrigirComprovativoPagamento(fechamentoId, { snapshot, observacao });
-          if (result?.error) return;
+        valoresAcerto={valoresAcerto}
+        onCorrigir={(fechamentoId, payload) => {
+          const result = corrigirFechamentoPagamento(fechamentoId, payload);
+          if (result?.error) return result;
           showSuccess('Pagamento corrigido. O comprovativo original foi preservado.');
+          return result;
         }}
       />
       <FuncionarioPagamentosSection
@@ -526,10 +528,14 @@ export default function FuncionarioDetalhes() {
         diarias={diarias}
         empresaNome={configuracoes?.nomeEmpresa || 'Emerson Pinturas'}
         funcionarioValorDiaria={func.valorDiaria}
-        onCorrigir={(snapshot, observacao) => {
-          if (!comprovativoFechamento?.id) return;
-          const result = corrigirComprovativoPagamento(comprovativoFechamento.id, { snapshot, observacao });
+        funcionario={func}
+        valoresAcerto={valoresAcerto}
+        fechamentosPagamento={fechamentosPagamento}
+        onCorrigir={(payload) => {
+          if (!comprovativoFechamento?.id) return { error: 'Pagamento não encontrado.' };
+          const result = corrigirFechamentoPagamento(comprovativoFechamento.id, payload);
           if (result?.fechamento) setComprovativoFechamento(result.fechamento);
+          return result;
         }}
       />
 

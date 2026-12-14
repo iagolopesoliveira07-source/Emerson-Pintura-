@@ -19,6 +19,7 @@ import { HELP } from '../../utils/helpTexts';
 import HelpTip from '../HelpTip/HelpTip';
 import confirmStyles from '../ConfirmDialog/ConfirmDialog.module.css';
 import { VALOR_HORA_EXTRA_INFO } from '../../utils/comprovativoPagamento';
+import { buildPresetCorrecaoPagamento } from '../../utils/correcaoPagamento';
 
 export default function FecharPagamentoModal({
   isOpen,
@@ -29,6 +30,8 @@ export default function FecharPagamentoModal({
   valoresAcerto,
   fechamentosPagamento = [],
   initialPreset = null,
+  modo = 'fechar',
+  fechamento = null,
 }) {
   const [tipoPagamento, setTipoPagamento] = useState(TIPO_PAGAMENTO.SEMANAL);
   const [referencia, setReferencia] = useState('');
@@ -50,11 +53,50 @@ export default function FecharPagamentoModal({
   const [gratificacaoObservacao, setGratificacaoObservacao] = useState('');
   const [extras, setExtras] = useState([]);
   const [diariaIds, setDiariaIds] = useState([]);
+  const [diariasElegiveis, setDiariasElegiveis] = useState(null);
+  const [correcaoObservacao, setCorrecaoObservacao] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (!isOpen || !funcionario) return;
+
+    if (modo === 'corrigir' && fechamento) {
+      const preset = buildPresetCorrecaoPagamento({
+        fechamento,
+        funcionario,
+        diarias,
+        fechamentosPagamento,
+        valoresAcerto,
+      });
+      setDiariaIds(preset.diariaIds);
+      setDiariasElegiveis(preset.diariasElegiveis);
+      setAcertoIds(preset.acertoIds);
+      setRecorrenteCommitmentIds(preset.recorrenteCommitmentIds);
+      setParcelaCommitmentIds(preset.parcelaCommitmentIds);
+      setDescontoValores(preset.descontoValores);
+      setSemanaMes(preset.semanaMes || getSemanaDoMes());
+      setTipoPagamento(
+        preset.tipoPagamento || frequenciaToTipoPagamento(getFrequenciaPagamento(funcionario))
+      );
+      setDataPagamento(preset.dataPagamento || getTodayISO());
+      setReferencia(preset.referencia || '');
+      setObservacao(preset.observacao || '');
+      setAcrescimoAtivo(preset.acrescimo.ativa);
+      setAcrescimoValor(preset.acrescimo.valor);
+      setAcrescimoObservacao(preset.acrescimo.observacao);
+      setDescontoManualAtivo(preset.desconto.ativa);
+      setDescontoManualValor(preset.desconto.valor);
+      setDescontoManualObservacao(preset.desconto.observacao);
+      setGratificacaoAtiva(preset.gratificacao.ativa);
+      setGratificacaoValor(preset.gratificacao.valor);
+      setGratificacaoObservacao(preset.gratificacao.observacao);
+      setExtras(preset.extras);
+      setCorrecaoObservacao('');
+      setSubmitting(false);
+      setError('');
+      return;
+    }
 
     const defaults = getDefaultPaymentSelections(
       funcionario,
@@ -69,6 +111,7 @@ export default function FecharPagamentoModal({
       fechamentosPagamento,
       [funcionario]
     );
+    setDiariasElegiveis(null);
     setDiariaIds(initialPreset?.diariaIds ?? pendentes.map((item) => item.id));
     setAcertoIds(initialPreset?.acertoIds ?? defaults.acertoIds);
     setRecorrenteCommitmentIds(
@@ -96,9 +139,19 @@ export default function FecharPagamentoModal({
     setGratificacaoValor('');
     setGratificacaoObservacao('');
     setExtras([]);
+    setCorrecaoObservacao('');
     setSubmitting(false);
     setError('');
-  }, [isOpen, funcionario, diarias, valoresAcerto, fechamentosPagamento, initialPreset]);
+  }, [
+    isOpen,
+    funcionario,
+    diarias,
+    valoresAcerto,
+    fechamentosPagamento,
+    initialPreset,
+    modo,
+    fechamento,
+  ]);
 
   const ajustesManuais = useMemo(
     () => ({
@@ -155,6 +208,7 @@ export default function FecharPagamentoModal({
       selections,
       referenceDate: dataPagamento,
       ajustesManuais,
+      diariasElegiveis: modo === 'corrigir' ? diariasElegiveis : null,
     });
   }, [
     funcionario,
@@ -164,6 +218,8 @@ export default function FecharPagamentoModal({
     selections,
     dataPagamento,
     ajustesManuais,
+    modo,
+    diariasElegiveis,
   ]);
 
   const toggleAcerto = (id) => {
@@ -203,7 +259,11 @@ export default function FecharPagamentoModal({
 
   const handleConfirm = async () => {
     if (!preview || !canConfirmFechamento(preview, selections, null, ajustesManuais)) {
-      setError('Seleccione diárias, descontos ou valores manuais para fechar o pagamento.');
+      setError(
+        modo === 'corrigir'
+          ? 'Seleccione diárias, descontos ou valores manuais para corrigir o pagamento.'
+          : 'Seleccione diárias, descontos ou valores manuais para fechar o pagamento.'
+      );
       return;
     }
 
@@ -268,6 +328,7 @@ export default function FecharPagamentoModal({
       semanaMes: tipoPagamento === TIPO_PAGAMENTO.SEMANAL ? semanaMes : null,
       selections,
       ajustesManuais,
+      ...(modo === 'corrigir' ? { correcaoObservacao } : {}),
     });
 
     setSubmitting(false);
@@ -292,7 +353,11 @@ export default function FecharPagamentoModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Fechar pagamento de ${funcionario.nome}?`}
+      title={
+        modo === 'corrigir'
+          ? `Corrigir pagamento de ${funcionario.nome}`
+          : `Fechar pagamento de ${funcionario.nome}?`
+      }
       size="lg"
       footer={
         <FormActions>
@@ -300,11 +365,22 @@ export default function FecharPagamentoModal({
             Cancelar
           </Button>
           <Button onClick={handleConfirm} disabled={submitting}>
-            {submitting ? 'A processar...' : 'Confirmar pagamento'}
+            {submitting
+              ? 'A processar...'
+              : modo === 'corrigir'
+                ? 'Guardar correcção'
+                : 'Confirmar pagamento'}
           </Button>
         </FormActions>
       }
     >
+      {modo === 'corrigir' ? (
+        <p className={styles.infoText} style={{ marginTop: 0 }}>
+          O comprovativo original permanece guardado. Arrume as diárias e acrescente acréscimo,
+          desconto ou adiantamento. O total é recalculado como no primeiro fecho.
+        </p>
+      ) : null}
+
       <div className={styles.infoText} style={{ marginTop: 0 }}>
         <div>
           <strong>Funcionário:</strong> {funcionario.nome}
@@ -462,18 +538,23 @@ export default function FecharPagamentoModal({
       ) : null}
 
       <p className={styles.sectionLabel}>
-        Diárias ainda não pagas
+        {modo === 'corrigir' ? 'Diárias deste pagamento' : 'Diárias ainda não pagas'}
         <HelpTip text={HELP.diaria.fecharPagamento} />
       </p>
       <p className={styles.infoText} style={{ marginTop: 0 }}>
-        Seleccione exactamente as diárias deste pagamento. As que ficar de fora continuam
-        pendentes. As observações, extras e horas a mais/menos continuam visíveis para decidir
-        os ajustes manualmente.
+        {modo === 'corrigir'
+          ? 'As diárias deste pagamento vêm seleccionadas. Pode retirar ou acrescentar diárias pendentes. Uma diária retirada volta a ficar pendente e o registo mantém-se.'
+          : 'Seleccione exactamente as diárias deste pagamento. As que ficar de fora continuam pendentes. As observações, extras e horas a mais/menos continuam visíveis para decidir os ajustes manualmente.'}
       </p>
       <DiariasPagamentoSelector
         diarias={preview.diariasPendentes}
         selectedIds={diariaIds}
         onChange={setDiariaIds}
+        emptyMessage={
+          modo === 'corrigir'
+            ? 'Nenhuma diária disponível para esta correcção.'
+            : 'Nenhuma diária pendente neste funcionário.'
+        }
       />
 
       <p className={styles.sectionLabel}>
@@ -665,7 +746,19 @@ export default function FecharPagamentoModal({
                 value={extra.data || ''}
                 onChange={(e) =>
                   setExtras((prev) =>
-                    prev.map((item, i) => (i === index ? { ...item, data: e.target.value } : item))
+                    prev.map((item, i) =>
+                      i === index
+                        ? {
+                            ...item,
+                            data: e.target.value,
+                            categoria: e.target.value
+                              ? 'adiantamento'
+                              : item.categoria === 'adiantamento'
+                                ? ''
+                                : item.categoria,
+                          }
+                        : item
+                    )
                   )
                 }
               />
@@ -761,6 +854,16 @@ export default function FecharPagamentoModal({
       <FormGroup label="Observação">
         <Textarea value={observacao} onChange={(e) => setObservacao(e.target.value)} />
       </FormGroup>
+
+      {modo === 'corrigir' ? (
+        <FormGroup label="Motivo da correcção">
+          <Textarea
+            value={correcaoObservacao}
+            onChange={(e) => setCorrecaoObservacao(e.target.value)}
+            rows={2}
+          />
+        </FormGroup>
+      ) : null}
 
       <p className={styles.infoText}>
         Só ao confirmar o pagamento é que o desconto entra no histórico e reduz o saldo.

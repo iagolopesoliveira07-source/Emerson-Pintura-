@@ -536,7 +536,9 @@ function normalizeAjustesExtras(extras = []) {
       if (Number.isNaN(valor) || valor <= 0) return null;
       const descricao = String(item.descricao || '').trim();
       const tipo = item.tipo === 'desconto' ? 'desconto' : 'acrescimo';
-      return { tipo, descricao, valor, data: String(item.data || '').trim() };
+      const data = String(item.data || '').trim();
+      const categoria = item.categoria === 'adiantamento' ? 'adiantamento' : '';
+      return { tipo, descricao, valor, data, ...(categoria ? { categoria } : {}) };
     })
     .filter(Boolean);
 }
@@ -551,6 +553,7 @@ export function buildPaymentPreview({
   referenceDate = new Date(),
   gratificacao = null,
   ajustesManuais = null,
+  diariasElegiveis = null,
 }) {
   if (isParceiroFuncionario(funcionario)) {
     return {
@@ -590,15 +593,17 @@ export function buildPaymentPreview({
       totalPago: 0,
     };
   }
-  const diariasPendentes = getDiariasPendentes(
-    funcionarioId,
-    diarias,
-    fechamentosPagamento,
-    funcionario ? [funcionario] : []
-  );
+  const diariasPendentes = Array.isArray(diariasElegiveis)
+    ? diariasElegiveis.filter(Boolean)
+    : getDiariasPendentes(
+        funcionarioId,
+        diarias,
+        fechamentosPagamento,
+        funcionario ? [funcionario] : []
+      );
   const selectedIds = selections.diariaIds;
   const diariasSelecionadas = Array.isArray(selectedIds)
-    ? diariasPendentes.filter((d) => selectedIds.includes(d.id))
+    ? diariasPendentes.filter((d) => selectedIds.some((id) => String(id) === String(d.id)))
     : diariasPendentes;
   const totalDiarias = diariasSelecionadas.reduce((sum, d) => sum + calcDiariaTotal(d), 0);
 
