@@ -7,11 +7,12 @@ import {
   getNaturezaGasto,
   getSeguroFim,
   getTotalRestanteParcelas,
-  getValorGastoNoVeiculo,
   isCategoriaCombustivel,
   isCategoriaManutencao,
   isCategoriaViaVerde,
+  isViaVerdeGeralSemLinhas,
   VALOR_RECUPERAR_STATUS,
+  valorContadoNoVeiculo,
 } from '../../utils/empresaFinanceiroCalculations';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { getVeiculoCombustivelLabel } from '../../utils/empresaIvaRules';
@@ -40,6 +41,7 @@ function periodoSeguro(seguro) {
 export default function VeiculoFinanceiroCard({
   veiculo,
   custos,
+  veiculos = [],
   valoresRecuperar = [],
   onCombustivel,
   onManutencao,
@@ -63,7 +65,7 @@ export default function VeiculoFinanceiroCard({
   const lancamentos = [...(custos.historico || [])]
     .filter((item) => item && item.estado !== 'previsto')
     .sort((a, b) =>
-      String(b.dataPagamento || b.data || '').localeCompare(String(a.dataPagamento || a.data || ''))
+      String(b.data || b.dataPagamento || '').localeCompare(String(a.data || a.dataPagamento || ''))
     );
 
   return (
@@ -122,23 +124,28 @@ export default function VeiculoFinanceiroCard({
         </section>
 
         <section className={styles.veiculoBloco}>
-          <h4>Gastos neste período</h4>
+          <h4>Gastos deste mês</h4>
           {lancamentos.length === 0 ? (
-            <p className={styles.veiculoMeta}>Sem lançamentos neste período.</p>
+            <p className={styles.veiculoMeta}>Sem lançamentos neste mês.</p>
           ) : (
             <ul className={styles.veiculoLancamentos}>
               {lancamentos.map((gasto) => {
                 const tipo = tipoGasto(gasto);
                 const descricao = String(gasto.descricao || '').trim();
-                const detalhe = descricao && descricao !== tipo ? descricao : '';
+                const parteGeral = isViaVerdeGeralSemLinhas(gasto);
+                const detalhe = parteGeral
+                  ? 'Parte da Via Verde'
+                  : descricao && descricao !== tipo
+                    ? descricao
+                    : '';
                 return (
                   <li key={gasto.id} className={styles.veiculoLancamento}>
-                    <span>{formatDate(gasto.dataPagamento || gasto.data)}</span>
+                    <span>{formatDate(gasto.data || gasto.dataPagamento)}</span>
                     <span>
                       <strong>{tipo}</strong>
                       {detalhe ? <small>{detalhe}</small> : null}
                     </span>
-                    <strong>{formatCurrency(getValorGastoNoVeiculo(gasto, veiculo))}</strong>
+                    <strong>{formatCurrency(valorContadoNoVeiculo(gasto, veiculo, veiculos))}</strong>
                   </li>
                 );
               })}
@@ -155,6 +162,16 @@ export default function VeiculoFinanceiroCard({
               <span>Total no período</span>
               <strong>{formatCurrency(custos.total || 0)}</strong>
             </li>
+            <li className={styles.fixoPago}>
+              <span>Fixo já pago</span>
+              <strong>{formatCurrency(custos.fixoPago || 0)}</strong>
+            </li>
+            {custos.fixoPrevisto ? (
+              <li className={styles.fixoPrevisto}>
+                <span>Fixo só previsto</span>
+                <strong>{formatCurrency(custos.fixoPrevisto)}</strong>
+              </li>
+            ) : null}
           </ul>
         </section>
       </div>
