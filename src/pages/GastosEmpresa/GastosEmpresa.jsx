@@ -1373,8 +1373,9 @@ export default function GastosEmpresa() {
                 Resumo dos veículos
               </h2>
               <p className={styles.nota}>
-                {formatYearMonth(mesVeiculosActivo)}. Soma do que foi lançado neste mês. Via Verde sem carrinha
-                reparte-se pelas carrinhas activas e um desconto reduz o total.
+                {formatYearMonth(mesVeiculosActivo)}. Soma do que foi lançado neste mês. O seguro entra pelo
+                valor mensal, uma vez. Via Verde sem carrinha reparte-se pelas carrinhas activas e um desconto
+                reduz o total.
               </p>
               <dl className={styles.resumoLinha}>
                 <div>

@@ -578,12 +578,25 @@ export function summarizeVeiculosNoPeriodo(veiculos = [], gastos = [], programad
       else if (gasto.estado === 'previsto') fixoPrevisto = roundMoney(fixoPrevisto + valor);
     });
 
+    const viaVerde = roundMoney(custos.viaVerde + viaVerdeExtra);
+    let seguros = custos.seguros;
+    let total = roundMoney(custos.total + viaVerdeExtra);
+    const seguroMensal = mesUnicoDoPeriodo(range) ? getSeguroEquivalenteMensal(custos.seguroProgramado) : null;
+    if (seguroMensal != null) {
+      const seguroLancado = custos.seguros || 0;
+      const seguroPagoLancado = seguroPagoLancadoNoPeriodo(noPeriodo, veiculo);
+      seguros = seguroMensal;
+      total = roundMoney(total - seguroLancado + seguroMensal);
+      fixoPago = roundMoney(fixoPago - seguroPagoLancado + seguroMensal);
+    }
+
     return {
       veiculo,
       custos: {
         ...custos,
-        viaVerde: roundMoney(custos.viaVerde + viaVerdeExtra),
-        total: roundMoney(custos.total + viaVerdeExtra),
+        viaVerde,
+        seguros,
+        total,
         historico: [...(custos.historico || []), ...extraHistorico],
         fixoPago,
         fixoPrevisto,
@@ -696,6 +709,53 @@ export function getEquivalenteMensal(valor, meses) {
   const m = Number(meses);
   if (!Number.isFinite(v) || !Number.isFinite(m) || m < 1) return null;
   return roundMoney(v / m);
+}
+
+function mesesEntreDatas(inicio, fim) {
+  if (!inicio || !fim) return null;
+  const [anoInicio, mesInicio, diaInicio] = String(inicio).slice(0, 10).split('-').map(Number);
+  const [anoFim, mesFim, diaFim] = String(fim).slice(0, 10).split('-').map(Number);
+  if (![anoInicio, mesInicio, diaInicio, anoFim, mesFim, diaFim].every(Number.isFinite)) return null;
+
+  const diaSeguinte = new Date(anoFim, mesFim - 1, diaFim + 1);
+  const fimExclusivo = diaSeguinte.getDate() === diaInicio;
+  const anoAlvo = fimExclusivo ? diaSeguinte.getFullYear() : anoFim;
+  const mesAlvo = fimExclusivo ? diaSeguinte.getMonth() + 1 : mesFim;
+  const diaAlvo = fimExclusivo ? diaSeguinte.getDate() : diaFim;
+  let meses = (anoAlvo - anoInicio) * 12 + (mesAlvo - mesInicio);
+  if (diaAlvo < diaInicio) meses -= 1;
+  return meses >= 1 ? meses : null;
+}
+
+export function getMesesCoberturaSeguro(seguro) {
+  if (!seguro) return null;
+  const cobertura = getCoberturaMeses(seguro);
+  if (cobertura) return cobertura;
+  return mesesEntreDatas(seguro.dataInicio, getSeguroFim(seguro));
+}
+
+/** Mensal do seguro: total pago a dividir pelos meses de cobertura. */
+export function getSeguroEquivalenteMensal(seguro) {
+  if (!seguro) return null;
+  return getEquivalenteMensal(seguro.valor, getMesesCoberturaSeguro(seguro));
+}
+
+function mesUnicoDoPeriodo(range) {
+  const inicio = String(range?.inicio || '').slice(0, 7);
+  const fim = String(range?.fim || '').slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(inicio) || inicio !== fim) return '';
+  return inicio;
+}
+
+function seguroPagoLancadoNoPeriodo(noPeriodo, veiculo) {
+  let pago = 0;
+  (noPeriodo || []).forEach((gasto) => {
+    if (isGastoEmpresaApagado(gasto) || gasto?.estado !== 'pago') return;
+    if (getNaturezaGasto(gasto) !== DESPESA_NATUREZA.SEGURO) return;
+    const valor = getValorGastoNoVeiculo(gasto, veiculo);
+    if (valor) pago = roundMoney(pago + valor);
+  });
+  return pago;
 }
 
 export function isCoberturaLonga(programada) {
