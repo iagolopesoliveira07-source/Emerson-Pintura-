@@ -3,6 +3,8 @@ import Badge from '../Badge/Badge';
 import Button from '../Button/Button';
 import {
   DESPESA_NATUREZA,
+  getCoberturaMeses,
+  getEquivalenteMensal,
   getNaturezaGasto,
   getSeguroFim,
   getTotalRestanteParcelas,
@@ -36,6 +38,28 @@ function periodoSeguro(seguro) {
   return 'Validade não informada';
 }
 
+function mesesEntreDatas(inicio, fim) {
+  if (!inicio || !fim) return null;
+  const [anoInicio, mesInicio, diaInicio] = String(inicio).slice(0, 10).split('-').map(Number);
+  const [anoFim, mesFim, diaFim] = String(fim).slice(0, 10).split('-').map(Number);
+  if (![anoInicio, mesInicio, diaInicio, anoFim, mesFim, diaFim].every(Number.isFinite)) return null;
+
+  const diaSeguinte = new Date(anoFim, mesFim - 1, diaFim + 1);
+  const fimExclusivo = diaSeguinte.getDate() === diaInicio;
+  const anoAlvo = fimExclusivo ? diaSeguinte.getFullYear() : anoFim;
+  const mesAlvo = fimExclusivo ? diaSeguinte.getMonth() + 1 : mesFim;
+  const diaAlvo = fimExclusivo ? diaSeguinte.getDate() : diaFim;
+  let meses = (anoAlvo - anoInicio) * 12 + (mesAlvo - mesInicio);
+  if (diaAlvo < diaInicio) meses -= 1;
+  return meses >= 1 ? meses : null;
+}
+
+function mesesSeguro(seguro) {
+  const cobertura = getCoberturaMeses(seguro);
+  if (cobertura) return cobertura;
+  return mesesEntreDatas(seguro?.dataInicio, getSeguroFim(seguro));
+}
+
 export default function VeiculoFinanceiroCard({
   veiculo,
   custos,
@@ -51,6 +75,8 @@ export default function VeiculoFinanceiroCard({
 }) {
   const prestacao = custos.prestacaoProgramada;
   const seguro = custos.seguroProgramado;
+  const mesesCoberturaSeguro = seguro ? mesesSeguro(seguro) : null;
+  const seguroMensal = seguro ? getEquivalenteMensal(seguro.valor, mesesCoberturaSeguro) : null;
   const compraAPronto = /pronto/i.test(veiculo.notas || '');
   const identidade = [
     veiculo.matricula,
@@ -87,7 +113,14 @@ export default function VeiculoFinanceiroCard({
           <h4>Seguro</h4>
           {seguro ? (
             <>
-              <p className={styles.veiculoValor}>{formatCurrency(seguro.valor)}</p>
+              {seguroMensal != null ? (
+                <p className={styles.veiculoValor}>
+                  {formatCurrency(seguroMensal)} <span>/ mês</span>
+                </p>
+              ) : (
+                <p className={styles.veiculoValor}>{formatCurrency(seguro.valor)}</p>
+              )}
+              <p className={styles.veiculoMeta}>Total pago {formatCurrency(seguro.valor)}</p>
               <p className={styles.veiculoMeta}>{periodoSeguro(seguro)}</p>
               {seguro.observacao ? <p className={styles.cardNota}>{seguro.observacao}</p> : null}
             </>
