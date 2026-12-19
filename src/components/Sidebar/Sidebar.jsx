@@ -10,7 +10,6 @@ import {
   Settings,
   LogOut,
   Percent,
-  Building2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { useAuth } from '../../context/AuthContext';
@@ -24,7 +23,6 @@ const NAV_ITEMS = [
   { path: '/funcionarios', label: 'Funcionários', icon: Users },
   { path: '/diarias', label: 'Diárias', icon: CalendarDays },
   { path: '/gastos', label: 'Gastos', icon: Receipt },
-  { path: '/gastos-empresa', label: 'Gastos da Empresa', icon: Building2 },
   { path: '/iva', label: 'Controle de IVA', icon: Percent },
   { path: '/pagamentos', label: 'Pagamentos', icon: CreditCard },
   { path: '/devedores', label: 'Devedores', icon: AlertCircle },

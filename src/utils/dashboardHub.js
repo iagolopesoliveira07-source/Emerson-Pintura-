@@ -2,7 +2,7 @@ import {
   LayoutDashboard,
   HardHat,
   Users,
-  Building2,
+  Receipt,
   CalendarDays,
   CreditCard,
 } from 'lucide-react';
@@ -19,7 +19,7 @@ export const HUB_ITEMS = [
   { id: 'visao', path: '/', label: 'Visão Geral', icon: LayoutDashboard, end: true },
   { id: 'obras', path: '/obras', label: 'Obras', icon: HardHat },
   { id: 'funcionarios', path: '/funcionarios', label: 'Funcionários', icon: Users },
-  { id: 'gastos-empresa', path: '/gastos-empresa', label: 'Gastos da Empresa', icon: Building2 },
+  { id: 'gastos', path: '/gastos', label: 'Gastos', icon: Receipt },
   { id: 'diarias', path: '/diarias', label: 'Diárias', icon: CalendarDays },
   { id: 'pagamentos', path: '/pagamentos', label: 'Pagamentos', icon: CreditCard },
 ];
@@ -61,7 +61,7 @@ export function buildHubSummaries({
             ? '1 diária pendente'
             : `${diariasPendentes} diárias pendentes`
           : `${(funcionarios || []).filter((item) => item && item.estado === 'Ativo').length} activos`,
-      'gastos-empresa': `Gastos do mês · ${formatCurrency(gastosMesEmpresa)}`,
+      gastos: `Gastos do mês · ${formatCurrency(gastosMesEmpresa)}`,
       diarias: diariasPendentes > 0 ? `${diariasPendentes} por pagar` : 'Registar diárias',
       pagamentos: 'Receber e pagar',
     };
@@ -71,7 +71,7 @@ export function buildHubSummaries({
       visao: 'Painel da empresa',
       obras: 'Obras',
       funcionarios: 'Funcionários',
-      'gastos-empresa': 'Gastos da empresa',
+      gastos: 'Gastos',
       diarias: 'Diárias',
       pagamentos: 'Receber e pagar',
     };
@@ -112,7 +112,7 @@ export function buildDashboardAttention({
       id: 'programadas-atraso',
       title: agenda.atrasadas.length === 1 ? 'Despesa programada em atraso' : 'Despesas programadas em atraso',
       detail: `${agenda.atrasadas.length} · ${formatCurrency(agenda.resumo?.emAtraso || 0)}`,
-      path: '/gastos-empresa',
+      path: '/gastos',
       tone: 'danger',
     });
   }
@@ -126,7 +126,7 @@ export function buildDashboardAttention({
       id: 'gastos-vencidos',
       title: vencidos.length === 1 ? 'Gasto da empresa vencido' : 'Gastos da empresa vencidos',
       detail: `${vencidos.length} por pagar`,
-      path: '/gastos-empresa',
+      path: '/gastos',
       tone: 'danger',
     });
   }
@@ -142,7 +142,7 @@ export function buildDashboardAttention({
       id: 'programadas-proximas',
       title: 'Despesa programada próxima',
       detail: `${primeira.titulo} · ${proximasUrgentes.length === 1 ? 'nos próximos 7 dias' : `${proximasUrgentes.length} nos próximos 7 dias`}`,
-      path: '/gastos-empresa',
+      path: '/gastos',
       tone: 'warning',
     });
   }
@@ -188,7 +188,7 @@ export function buildDashboardAttention({
       id: 'via-verde',
       title: 'Via Verde por conferir',
       detail: viaVerde.length === 1 ? '1 débito' : `${viaVerde.length} débitos`,
-      path: '/gastos-empresa',
+      path: '/gastos',
       tone: 'info',
     });
   }

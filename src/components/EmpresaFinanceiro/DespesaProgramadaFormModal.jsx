@@ -75,7 +75,8 @@ export default function DespesaProgramadaFormModal({ isOpen, onClose, despesa = 
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!form.titulo.trim() || !form.categoria || !form.valor) return;
+    if (!form.titulo.trim() || !form.categoria) return;
+    if (!despesa?.valorVariavel && !form.valor) return;
     onSubmit(
       createDespesaProgramada({
         ...(despesa || {}),

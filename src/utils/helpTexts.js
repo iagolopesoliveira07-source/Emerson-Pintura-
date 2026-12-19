@@ -38,7 +38,7 @@ export const HELP = {
     obra: 'Custo diretamente relacionado à execução de obras.',
     semObra: 'Sem obra, a categoria decide: despesas gerais vão para Gastos da Empresa; material de obra fica em Gastos das Obras — Sem obra específica.',
     empresa: 'Despesa geral da empresa que não pertence diretamente a uma obra.',
-    combustivel: 'Preferencialmente registrado como Gasto da Empresa e associado à viatura.',
+    combustivel: 'Escolha a carrinha, ou deixe Geral se o abastecimento não for de uma. O valor aparece na aba Veículos. Geral reparte-se como a Via Verde.',
     tipoDocumento: 'Fatura: documento de despesa. Nota de crédito: reduz um gasto anterior e corrige o IVA.',
     notaCredito: 'Documento que reduz um gasto/fatura anterior e também corrige o IVA correspondente.',
   },

@@ -59,7 +59,7 @@ export default function EmpresaDocumentosPanel({
       </div>
       <div className={styles.resumoGrid}>
         {periodPreset === 'este_mes' ? (
-          <label className={styles.resumoCard}>
+          <label className={`${styles.resumoCard} ${styles.resumoCardMes}`}>
             <span>Mês</span>
             <input
               type="month"

@@ -20,6 +20,8 @@ import DespesasProgramadasAgenda from '../../components/EmpresaFinanceiro/Despes
 import ControleDoMes from '../../components/EmpresaFinanceiro/ControleDoMes';
 import CaixaEmpresa from '../../components/EmpresaFinanceiro/CaixaEmpresa';
 import CustoMensalEmpresa from '../../components/EmpresaFinanceiro/CustoMensalEmpresa';
+import ContasDoMes from '../../components/EmpresaFinanceiro/ContasDoMes';
+import CombustivelSecao from '../../components/EmpresaFinanceiro/CombustivelSecao';
 import { FormGroup, Input, FormActions } from '../../components/Form/Form';
 import Modal from '../../components/Modal/Modal';
 import ConfirmDialog from '../../components/ConfirmDialog/ConfirmDialog';
@@ -97,9 +99,18 @@ import styles from './GastosEmpresa.module.css';
 const AREAS_GASTOS = [
   ['visao', 'Visão geral'],
   ['lancamentos', 'Lançamentos'],
+  ['combustivel', 'Combustível'],
+  ['contas', 'Contas do mês'],
   ['veiculos', 'Veículos'],
   ['programadas', 'Gastos fixos'],
   ['impostos', 'Impostos / IVA'],
+  ['configuracoes', 'Configurações'],
+];
+
+const AREAS_MAIS = [
+  ['visao', 'Visão geral'],
+  ['lancamentos', 'Lançamentos'],
+  ['programadas', 'Gastos fixos'],
   ['configuracoes', 'Configurações'],
 ];
 
@@ -109,7 +120,12 @@ const PRESETS_GASTOS = [
   { id: 'personalizado', label: 'Escolher período' },
 ];
 
-export default function GastosEmpresa() {
+export default function GastosEmpresa({
+  embedded = false,
+  abaInicial = 'visao',
+  esconderTabs = false,
+  areasMais = false,
+} = {}) {
   const navigate = useNavigate();
   const {
     gastosEmpresa = [],
@@ -145,7 +161,8 @@ export default function GastosEmpresa() {
   } = useApp();
   const period = usePeriodFilter('este_mes', PRESETS_GASTOS);
   const [mesVeiculos, setMesVeiculos] = useState(() => getYearMonth());
-  const [aba, setAba] = useState('visao');
+  const [aba, setAba] = useState(abaInicial);
+  const [contasMes, setContasMes] = useState(getYearMonth);
   const [pesquisa, setPesquisa] = useState('');
   const [filtroCategoria, setFiltroCategoria] = useState('');
   const [filtroEstado, setFiltroEstado] = useState('');
@@ -379,8 +396,13 @@ export default function GastosEmpresa() {
   ]);
 
   useEffect(() => {
+    if (abaInicial) setAba(abaInicial);
+  }, [abaInicial]);
+
+  useEffect(() => {
     if (aba === 'programadas') setAgendaMes(getYearMonth());
     if (aba === 'controle') setControleMes(getYearMonth());
+    if (aba === 'contas') setContasMes(getYearMonth());
   }, [aba]);
 
   useEffect(() => {
@@ -409,7 +431,9 @@ export default function GastosEmpresa() {
       }
       setCreateOpen(false);
       setGastoDefaults({});
-      if (aba !== 'veiculos') setAba('lancamentos');
+      if (aba !== 'veiculos' && aba !== 'combustivel' && aba !== 'contas' && aba !== 'impostos') {
+        setAba('lancamentos');
+      }
     } catch (error) {
       console.error('[Gastos da Empresa] Falha ao guardar o gasto:', error);
       window.alert('Não foi possível guardar o gasto. Verifique os campos e tente novamente.');
@@ -612,6 +636,36 @@ export default function GastosEmpresa() {
     setPagamentoProgramadaOpen(true);
   };
 
+  const handleMarcarPagoConta = (programada, { valor, mesReferencia, data }) => {
+    if (!programada) return;
+    const periodoMes = mesReferencia || getYearMonth(data);
+    if (temPagamentoRegistadoNoPeriodo(programada, { gastos: gastosEmpresa, yearMonth: periodoMes })) {
+      return;
+    }
+    const veiculo = empresaVeiculos.find((item) => item.id === programada.veiculoId);
+    addGastosEmpresa([
+      buildGastoFromProgramada(programada, {
+        data,
+        estado: 'pago',
+        dataPagamento: data,
+        veiculoNome: veiculo?.nome || '',
+        valor,
+        mesReferencia: periodoMes,
+      }),
+    ]);
+    updateDespesaProgramada(applyPagamentoProgramada(programada, { dataPagamento: data }));
+  };
+
+  const handleToggleFavoritoConta = (programada, favorito) => {
+    if (!programada?.id) return;
+    updateDespesaProgramada({ ...programada, favoritoMes: favorito === true });
+  };
+
+  const handleCriarFavoritoConta = (programada) => {
+    if (!programada) return;
+    addDespesaProgramada(programada);
+  };
+
   const openDetalheProgramada = (programada, mesOcorrencia = '') => {
     if (!programada) return;
     const veiculo = empresaVeiculos.find((item) => item.id === programada.veiculoId) || null;
@@ -779,17 +833,32 @@ export default function GastosEmpresa() {
 
   return (
     <div className={`${shared.page} ${aba === 'veiculos' ? styles.paginaVeiculos : ''}`}>
-      <PageHeader
-        className={aba === 'veiculos' ? styles.cabecaVeiculos : ''}
-        title="Gastos da Empresa"
-        subtitle="Visão geral, lançamentos e o que já está configurado"
-        help={HELP.gasto.empresa}
-        actions={
-          <Button icon={Plus} onClick={() => openCreateGasto()}>
-            Novo gasto
-          </Button>
-        }
-      />
+      {embedded ? (
+        aba === 'combustivel' || aba === 'contas' || aba === 'veiculos' || aba === 'impostos' ? null : (
+          <div className={shared.sectionHeader}>
+            <h2 className={styles.sectionTitle} style={{ margin: 0 }}>
+              Outros gastos da empresa
+            </h2>
+            {aba !== 'configuracoes' ? (
+              <Button icon={Plus} size="sm" onClick={() => openCreateGasto()}>
+                Novo gasto
+              </Button>
+            ) : null}
+          </div>
+        )
+      ) : (
+        <PageHeader
+          className={aba === 'veiculos' ? styles.cabecaVeiculos : ''}
+          title="Gastos da Empresa"
+          subtitle="Visão geral, lançamentos e o que já está configurado"
+          help={HELP.gasto.empresa}
+          actions={
+            <Button icon={Plus} onClick={() => openCreateGasto()}>
+              Novo gasto
+            </Button>
+          }
+        />
+      )}
 
       {undo ? (
         <div className={styles.undoBanner} role="status">
@@ -813,18 +882,20 @@ export default function GastosEmpresa() {
         />
       ) : null}
 
-      <div className={styles.tabs} role="tablist" aria-label="Áreas de gastos da empresa">
-        {AREAS_GASTOS.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            className={`${styles.tab} ${aba === id ? styles.tabActive : ''} ${id === 'lixeira' ? styles.tabQuiet : ''}`}
-            onClick={() => setAba(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {esconderTabs ? null : (
+        <div className={styles.tabs} role="tablist" aria-label="Áreas de gastos da empresa">
+          {(areasMais ? AREAS_MAIS : AREAS_GASTOS).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={`${styles.tab} ${aba === id ? styles.tabActive : ''} ${id === 'lixeira' ? styles.tabQuiet : ''}`}
+              onClick={() => setAba(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {aba === 'visao' && (
         <>
@@ -1159,6 +1230,42 @@ export default function GastosEmpresa() {
         </>
       )}
 
+      {aba === 'combustivel' && (
+        <CombustivelSecao
+          gastos={gastosEmpresa}
+          onNovo={() =>
+            openCreateGasto({
+              categoria: CATEGORIA_COMBUSTIVEL,
+              natureza: DESPESA_NATUREZA.VARIAVEL,
+              tipo: 'unico',
+              estado: 'pago',
+              dataPagamento: getTodayISO(),
+              descricao: 'Abastecimento',
+            })
+          }
+          onEditar={(gasto) => {
+            setSelected(gasto);
+            setEditOpen(true);
+          }}
+          onApagar={(gasto) => {
+            setSelected(gasto);
+            setDeleteOpen(true);
+          }}
+        />
+      )}
+
+      {aba === 'contas' && (
+        <ContasDoMes
+          programadas={empresaDespesasProgramadas}
+          gastos={gastosEmpresa}
+          yearMonth={contasMes}
+          onYearMonthChange={setContasMes}
+          onMarcarPago={handleMarcarPagoConta}
+          onToggleFavorito={handleToggleFavoritoConta}
+          onCriarFavorito={handleCriarFavoritoConta}
+        />
+      )}
+
       {aba === 'impostos' && (
         <section className={styles.listaSimples}>
           <h2 className={styles.sectionTitle}>IVA deste período</h2>
@@ -1178,7 +1285,59 @@ export default function GastosEmpresa() {
           </dl>
           <p className={styles.nota}>
             Estes valores usam as regras de IVA já configuradas. As regras em si estão em Configurações.
+            Impostos irregulares lançam-se à mão. Os lançamentos já existentes continuam visíveis abaixo.
           </p>
+          <div className={shared.sectionHeader}>
+            <h3 className={styles.sectionTitle} style={{ margin: 0 }}>Lançamentos de impostos</h3>
+            <Button
+              size="sm"
+              onClick={() =>
+                openCreateGasto({
+                  categoria: 'Outros impostos / taxas',
+                  natureza: DESPESA_NATUREZA.IMPOSTO,
+                  descricao: 'Imposto',
+                })
+              }
+            >
+              Novo imposto
+            </Button>
+          </div>
+          <Table
+            columns={[
+              { key: 'data', label: 'Data', render: (row) => (row.data ? formatDate(row.data) : '—') },
+              { key: 'descricao', label: 'Descrição', render: (row) => row.descricao || row.categoria },
+              { key: 'categoria', label: 'Categoria', render: (row) => row.categoria || '—' },
+              {
+                key: 'valor',
+                label: 'Valor',
+                align: 'right',
+                render: (row) => formatCurrency(getGastoEmpresaValor(row)),
+              },
+              {
+                key: 'acoes',
+                label: 'Ações',
+                align: 'right',
+                render: (row) => (
+                  <div className={shared.tableActions}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={Pencil}
+                      aria-label="Editar imposto"
+                      onClick={() => {
+                        setSelected(row);
+                        setEditOpen(true);
+                      }}
+                    />
+                  </div>
+                ),
+              },
+            ]}
+            data={[...(gastosEmpresa || [])]
+              .filter((item) => categoriasImposto.has(item.categoria) || item.natureza === DESPESA_NATUREZA.IMPOSTO)
+              .sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')))}
+            emptyMessage="Ainda não há impostos lançados."
+          />
         </section>
       )}
 
@@ -1320,7 +1479,12 @@ export default function GastosEmpresa() {
                       natureza: DESPESA_NATUREZA.VARIAVEL,
                     })
                   }
-                  onHistorico={() => setSelectedVeiculo(veiculo)}
+                  onHistorico={() => {
+                    setSelectedVeiculo(veiculo);
+                    window.setTimeout(() => {
+                      document.getElementById('historico-veiculo')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }, 50);
+                  }}
                   onEditar={() => {
                     setSelectedVeiculo(veiculo);
                     setVeiculoModalOpen(true);
@@ -1334,7 +1498,7 @@ export default function GastosEmpresa() {
             </div>
           )}
           {selectedVeiculo && selectedVeiculo.ativo !== false && !veiculoModalOpen && !veiculoDeleteOpen && (
-            <div className={styles.detailBox} style={{ marginTop: '1rem' }}>
+            <div id="historico-veiculo" className={styles.detailBox} style={{ marginTop: '1rem' }}>
               <div className={shared.sectionHeader}>
                 <h3 className={styles.sectionTitle} style={{ margin: 0 }}>
                   Histórico — {selectedVeiculo.nome}
@@ -1601,6 +1765,13 @@ export default function GastosEmpresa() {
         mode="create"
         gastos={gastosEmpresa}
         defaults={gastoDefaults}
+        title={
+          aba === 'combustivel'
+            ? 'Novo abastecimento'
+            : aba === 'impostos'
+              ? 'Novo imposto'
+              : undefined
+        }
         onSubmit={handleCreate}
       />
 

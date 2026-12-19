@@ -10,6 +10,7 @@ import {
   isCategoriaCombustivel,
   isCategoriaManutencao,
   isCategoriaViaVerde,
+  isCombustivelGeral,
   isViaVerdeGeralSemLinhas,
   valorContadoNoVeiculo,
 } from '../../utils/empresaFinanceiroCalculations';
@@ -19,7 +20,9 @@ import styles from '../../pages/GastosEmpresa/GastosEmpresa.module.css';
 
 function tipoGasto(gasto) {
   if (isCategoriaViaVerde(gasto?.categoria)) return 'Via Verde';
-  if (isCategoriaCombustivel(gasto?.categoria)) return 'Abastecimento';
+  if (isCategoriaCombustivel(gasto?.categoria) || String(gasto?.categoria || '').toLowerCase().includes('carregamento')) {
+    return 'Abastecimento';
+  }
   if (isCategoriaManutencao(gasto?.categoria)) return 'Manutenção';
   const natureza = getNaturezaGasto(gasto);
   if (natureza === DESPESA_NATUREZA.SEGURO) return 'Seguro';
@@ -136,12 +139,15 @@ export default function VeiculoFinanceiroCard({
               {lancamentos.map((gasto) => {
                 const tipo = tipoGasto(gasto);
                 const descricao = String(gasto.descricao || '').trim();
-                const parteGeral = isViaVerdeGeralSemLinhas(gasto);
-                const detalhe = parteGeral
+                const parteViaVerde = isViaVerdeGeralSemLinhas(gasto);
+                const parteCombustivel = isCombustivelGeral(gasto);
+                const detalhe = parteViaVerde
                   ? 'Parte da Via Verde'
-                  : descricao && descricao !== tipo
-                    ? descricao
-                    : '';
+                  : parteCombustivel
+                    ? 'Parte do combustível geral'
+                    : descricao && descricao !== tipo
+                      ? descricao
+                      : '';
                 return (
                   <li key={gasto.id} className={styles.veiculoLancamento}>
                     <span>{formatDate(gasto.data || gasto.dataPagamento)}</span>

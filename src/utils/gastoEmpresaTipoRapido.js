@@ -26,14 +26,14 @@ export const TIPOS_GASTO_RAPIDOS = [
 const LAYOUTS = {
   combustivel: {
     campos: ['veiculo', 'valor', 'data', 'fornecedor', 'temIva', 'observacao', 'obra', 'anexo'],
-    veiculoHint: 'Indique o veículo. O combustível conhecido é preenchido automaticamente.',
-    veiculoObrigatorio: true,
+    veiculoHint: 'Escolha a carrinha, ou deixe Geral se não for de uma. Geral reparte-se como a Via Verde.',
+    veiculoGeral: true,
     dataLabel: 'Data',
   },
   carregamento: {
     campos: ['veiculo', 'valor', 'data', 'fornecedor', 'temIva', 'observacao', 'obra', 'anexo'],
-    veiculoHint: 'Indique o veículo elétrico.',
-    veiculoObrigatorio: true,
+    veiculoHint: 'Escolha a carrinha eléctrica, ou deixe Geral se não for de uma.',
+    veiculoGeral: true,
     dataLabel: 'Data',
   },
   via_verde: {
