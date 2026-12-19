@@ -88,42 +88,44 @@ export default function VeiculoFinanceiroCard({
       </header>
 
       <div className={styles.veiculoBlocos}>
-        <section className={styles.veiculoBloco}>
-          <h4>Seguro</h4>
-          {seguro ? (
-            <>
-              <p className={styles.veiculoValor}>{formatCurrency(seguro.valor)}</p>
-              <p className={styles.veiculoMeta}>{periodoSeguro(seguro)}</p>
-              {seguro.observacao ? <p className={styles.cardNota}>{seguro.observacao}</p> : null}
-            </>
-          ) : (
-            <p className={styles.veiculoMeta}>Não registado</p>
-          )}
-        </section>
+        <div className={styles.veiculoColunaContratos}>
+          <section className={styles.veiculoBloco}>
+            <h4>Seguro</h4>
+            {seguro ? (
+              <>
+                <p className={styles.veiculoValor}>{formatCurrency(seguro.valor)}</p>
+                <p className={styles.veiculoMeta}>{periodoSeguro(seguro)}</p>
+                {seguro.observacao ? <p className={styles.cardNota}>{seguro.observacao}</p> : null}
+              </>
+            ) : (
+              <p className={styles.veiculoMeta}>Não registado</p>
+            )}
+          </section>
 
-        <section className={styles.veiculoBloco}>
-          <h4>Financiamento</h4>
-          {prestacao ? (
-            <>
-              <p className={styles.veiculoValor}>{formatCurrency(prestacao.valor)} <span>/ mês</span></p>
-              <p className={styles.veiculoMeta}>
-                {prestacao.parcelasRestantes == null || prestacao.parcelasRestantes === ''
-                  ? 'Parcelas não informadas'
-                  : `${prestacao.parcelasRestantes} parcelas restantes`}
-              </p>
-              <p className={styles.veiculoMeta}>
-                Falta {formatCurrency(getTotalRestanteParcelas(prestacao))}
-                {prestacao.ivaDeduzido === false ? ' · IVA não deduzido' : ''}
-              </p>
-            </>
-          ) : compraAPronto ? (
-            <p className={styles.veiculoMeta}>Paga a pronto</p>
-          ) : (
-            <p className={styles.veiculoMeta}>Sem financiamento</p>
-          )}
-        </section>
+          <section className={styles.veiculoBloco}>
+            <h4>Financiamento</h4>
+            {prestacao ? (
+              <>
+                <p className={styles.veiculoValor}>{formatCurrency(prestacao.valor)} <span>/ mês</span></p>
+                <p className={styles.veiculoMeta}>
+                  {prestacao.parcelasRestantes == null || prestacao.parcelasRestantes === ''
+                    ? 'Parcelas não informadas'
+                    : `${prestacao.parcelasRestantes} parcelas restantes`}
+                </p>
+                <p className={styles.veiculoMeta}>
+                  Falta {formatCurrency(getTotalRestanteParcelas(prestacao))}
+                  {prestacao.ivaDeduzido === false ? ' · IVA não deduzido' : ''}
+                </p>
+              </>
+            ) : compraAPronto ? (
+              <p className={styles.veiculoMeta}>Paga a pronto</p>
+            ) : (
+              <p className={styles.veiculoMeta}>Sem financiamento</p>
+            )}
+          </section>
+        </div>
 
-        <section className={styles.veiculoBloco}>
+        <section className={`${styles.veiculoBloco} ${styles.veiculoBlocoGastos}`}>
           <h4>Gastos deste mês</h4>
           {lancamentos.length === 0 ? (
             <p className={styles.veiculoMeta}>Sem lançamentos neste mês.</p>
@@ -143,7 +145,7 @@ export default function VeiculoFinanceiroCard({
                     <span>{formatDate(gasto.data || gasto.dataPagamento)}</span>
                     <span>
                       <strong>{tipo}</strong>
-                      {detalhe ? <small>{detalhe}</small> : null}
+                      {detalhe ? <small> · {detalhe}</small> : null}
                     </span>
                     <strong>{formatCurrency(valorContadoNoVeiculo(gasto, veiculo, veiculos))}</strong>
                   </li>
@@ -184,11 +186,13 @@ export default function VeiculoFinanceiroCard({
 
       {pendentes.map((item) => (
         <div key={item.id} className={styles.recuperarBox}>
-          <p className={styles.veiculoValor}>{formatCurrency(item.valor)} <span>IVA a recuperar</span></p>
-          <p className={styles.veiculoMeta}>
-            Previsão {formatYearMonth(item.previsaoMes)} · Pendente — ainda não foi recebido
-          </p>
-          {item.observacao ? <p className={styles.cardNota}>{item.observacao}</p> : null}
+          <div>
+            <p className={styles.veiculoValor}>{formatCurrency(item.valor)} <span>IVA a recuperar</span></p>
+            <p className={styles.veiculoMeta}>
+              Previsão {formatYearMonth(item.previsaoMes)} · Pendente — ainda não foi recebido
+            </p>
+            {item.observacao ? <p className={styles.cardNota}>{item.observacao}</p> : null}
+          </div>
           {onMarcarRecuperado ? (
             <Button size="sm" onClick={() => onMarcarRecuperado(item)}>
               Marcar recebido
