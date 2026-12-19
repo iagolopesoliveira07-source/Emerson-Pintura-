@@ -1,9 +1,9 @@
 import styles from './PageHeader.module.css';
 import HelpTip from '../HelpTip/HelpTip';
 
-export default function PageHeader({ title, subtitle, actions, help }) {
+export default function PageHeader({ title, subtitle, actions, help, className = '' }) {
   return (
-    <div className={styles.pageHeader}>
+    <div className={`${styles.pageHeader} ${className}`.trim()}>
       <div>
         {title && (
           <h2 className={styles.pageTitle}>

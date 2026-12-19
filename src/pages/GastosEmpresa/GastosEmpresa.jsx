@@ -778,10 +778,11 @@ export default function GastosEmpresa() {
   ];
 
   return (
-    <div className={shared.page}>
+    <div className={`${shared.page} ${aba === 'veiculos' ? styles.paginaVeiculos : ''}`}>
       <PageHeader
+        className={aba === 'veiculos' ? styles.cabecaVeiculos : ''}
         title="Gastos da Empresa"
-        subtitle="Visão geral, lançamentos e o que já está configurado"
+        subtitle={aba === 'veiculos' ? '' : 'Visão geral, lançamentos e o que já está configurado'}
         help={HELP.gasto.empresa}
         actions={
           <Button icon={Plus} onClick={() => openCreateGasto()}>
@@ -1264,12 +1265,29 @@ export default function GastosEmpresa() {
       )}
 
       {aba === 'veiculos' && (
-        <section className={styles.configBlock}>
-          <div className={shared.sectionHeader}>
+        <section className={`${styles.configBlock} ${styles.veiculoSecao}`}>
+          <div className={`${shared.sectionHeader} ${styles.veiculoCabeca}`}>
             <h2 className={styles.sectionTitle} style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
               Veículos
               <HelpTip text={HELP.viatura.associar} />
             </h2>
+            <label className={styles.mesVeiculos}>
+              <span>Mês</span>
+              <select
+                value={mesVeiculosActivo}
+                onChange={(event) => setMesVeiculos(event.target.value)}
+                aria-label="Mês dos veículos"
+              >
+                {mesesVeiculos.map((mes) => (
+                  <option key={mes} value={mes}>
+                    {formatYearMonth(mes)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className={styles.nota}>
+              Via Verde sem carrinha reparte-se em partes iguais.
+            </p>
             <Button
               icon={Plus}
               size="sm"
@@ -1281,24 +1299,6 @@ export default function GastosEmpresa() {
               Novo veículo
             </Button>
           </div>
-          <label className={styles.mesVeiculos}>
-            <span>Mês</span>
-            <select
-              value={mesVeiculosActivo}
-              onChange={(event) => setMesVeiculos(event.target.value)}
-              aria-label="Mês dos veículos"
-            >
-              {mesesVeiculos.map((mes) => (
-                <option key={mes} value={mes}>
-                  {formatYearMonth(mes)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className={styles.nota}>
-            {formatYearMonth(mesVeiculosActivo)}. O resumo e o cartão de cada carrinha usam os lançamentos deste mês.
-            Via Verde ligada a uma carrinha entra só nessa. Via Verde sem carrinha reparte-se em partes iguais, uma vez.
-          </p>
           {resumoVeiculos.linhas.length === 0 ? (
             <p className={styles.meta}>Ainda não há veículos. Adicione o primeiro com «Novo veículo» para associar combustível, manutenção e Via Verde.</p>
           ) : (
