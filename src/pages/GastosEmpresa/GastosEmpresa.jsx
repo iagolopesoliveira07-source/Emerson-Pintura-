@@ -782,7 +782,7 @@ export default function GastosEmpresa() {
       <PageHeader
         className={aba === 'veiculos' ? styles.cabecaVeiculos : ''}
         title="Gastos da Empresa"
-        subtitle={aba === 'veiculos' ? '' : 'Visão geral, lançamentos e o que já está configurado'}
+        subtitle="Visão geral, lançamentos e o que já está configurado"
         help={HELP.gasto.empresa}
         actions={
           <Button icon={Plus} onClick={() => openCreateGasto()}>
@@ -1309,7 +1309,6 @@ export default function GastosEmpresa() {
                   veiculo={veiculo}
                   custos={custos}
                   veiculos={empresaVeiculos}
-                  valoresRecuperar={empresaValoresRecuperar.filter((item) => item.veiculoId === veiculo.id)}
                   onCombustivel={() => openGastoVeiculo(veiculo, CATEGORIA_COMBUSTIVEL)}
                   onManutencao={() => openGastoVeiculo(veiculo, CATEGORIA_MANUTENCAO)}
                   onSeguro={() => openProgramadaVeiculo(veiculo, 'seguro')}
@@ -1330,7 +1329,6 @@ export default function GastosEmpresa() {
                     setVeiculoToDelete(veiculo);
                     setVeiculoDeleteOpen(true);
                   }}
-                  onMarcarRecuperado={handleMarcarRecuperado}
                 />
               ))}
             </div>

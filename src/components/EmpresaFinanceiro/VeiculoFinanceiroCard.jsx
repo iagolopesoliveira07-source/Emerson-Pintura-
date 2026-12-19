@@ -3,7 +3,6 @@ import Badge from '../Badge/Badge';
 import Button from '../Button/Button';
 import {
   DESPESA_NATUREZA,
-  formatYearMonth,
   getNaturezaGasto,
   getSeguroFim,
   getTotalRestanteParcelas,
@@ -11,7 +10,6 @@ import {
   isCategoriaManutencao,
   isCategoriaViaVerde,
   isViaVerdeGeralSemLinhas,
-  VALOR_RECUPERAR_STATUS,
   valorContadoNoVeiculo,
 } from '../../utils/empresaFinanceiroCalculations';
 import { formatCurrency, formatDate } from '../../utils/formatters';
@@ -42,7 +40,6 @@ export default function VeiculoFinanceiroCard({
   veiculo,
   custos,
   veiculos = [],
-  valoresRecuperar = [],
   onCombustivel,
   onManutencao,
   onSeguro,
@@ -51,12 +48,10 @@ export default function VeiculoFinanceiroCard({
   onHistorico,
   onEditar,
   onApagar,
-  onMarcarRecuperado,
 }) {
   const prestacao = custos.prestacaoProgramada;
   const seguro = custos.seguroProgramado;
   const compraAPronto = /pronto/i.test(veiculo.notas || '');
-  const pendentes = valoresRecuperar.filter((item) => item.status !== VALOR_RECUPERAR_STATUS.RECEBIDO);
   const identidade = [
     veiculo.matricula,
     getVeiculoCombustivelLabel(veiculo.combustivel),
@@ -88,42 +83,40 @@ export default function VeiculoFinanceiroCard({
       </header>
 
       <div className={styles.veiculoBlocos}>
-        <div className={styles.veiculoColunaContratos}>
-          <section className={styles.veiculoBloco}>
-            <h4>Seguro</h4>
-            {seguro ? (
-              <>
-                <p className={styles.veiculoValor}>{formatCurrency(seguro.valor)}</p>
-                <p className={styles.veiculoMeta}>{periodoSeguro(seguro)}</p>
-                {seguro.observacao ? <p className={styles.cardNota}>{seguro.observacao}</p> : null}
-              </>
-            ) : (
-              <p className={styles.veiculoMeta}>Não registado</p>
-            )}
-          </section>
+        <section className={styles.veiculoBloco}>
+          <h4>Seguro</h4>
+          {seguro ? (
+            <>
+              <p className={styles.veiculoValor}>{formatCurrency(seguro.valor)}</p>
+              <p className={styles.veiculoMeta}>{periodoSeguro(seguro)}</p>
+              {seguro.observacao ? <p className={styles.cardNota}>{seguro.observacao}</p> : null}
+            </>
+          ) : (
+            <p className={styles.veiculoMeta}>Não registado</p>
+          )}
+        </section>
 
-          <section className={styles.veiculoBloco}>
-            <h4>Financiamento</h4>
-            {prestacao ? (
-              <>
-                <p className={styles.veiculoValor}>{formatCurrency(prestacao.valor)} <span>/ mês</span></p>
-                <p className={styles.veiculoMeta}>
-                  {prestacao.parcelasRestantes == null || prestacao.parcelasRestantes === ''
-                    ? 'Parcelas não informadas'
-                    : `${prestacao.parcelasRestantes} parcelas restantes`}
-                </p>
-                <p className={styles.veiculoMeta}>
-                  Falta {formatCurrency(getTotalRestanteParcelas(prestacao))}
-                  {prestacao.ivaDeduzido === false ? ' · IVA não deduzido' : ''}
-                </p>
-              </>
-            ) : compraAPronto ? (
-              <p className={styles.veiculoMeta}>Paga a pronto</p>
-            ) : (
-              <p className={styles.veiculoMeta}>Sem financiamento</p>
-            )}
-          </section>
-        </div>
+        <section className={styles.veiculoBloco}>
+          <h4>Financiamento</h4>
+          {prestacao ? (
+            <>
+              <p className={styles.veiculoValor}>{formatCurrency(prestacao.valor)} <span>/ mês</span></p>
+              <p className={styles.veiculoMeta}>
+                {prestacao.parcelasRestantes == null || prestacao.parcelasRestantes === ''
+                  ? 'Parcelas não informadas'
+                  : `${prestacao.parcelasRestantes} parcelas restantes`}
+              </p>
+              <p className={styles.veiculoMeta}>
+                Falta {formatCurrency(getTotalRestanteParcelas(prestacao))}
+                {prestacao.ivaDeduzido === false ? ' · IVA não deduzido' : ''}
+              </p>
+            </>
+          ) : compraAPronto ? (
+            <p className={styles.veiculoMeta}>Paga a pronto</p>
+          ) : (
+            <p className={styles.veiculoMeta}>Sem financiamento</p>
+          )}
+        </section>
 
         <section className={`${styles.veiculoBloco} ${styles.veiculoBlocoGastos}`}>
           <h4>Gastos deste mês</h4>
@@ -183,23 +176,6 @@ export default function VeiculoFinanceiroCard({
       ) : null}
       {veiculo.observacaoFiscal ? <p className={styles.cardNota}>{veiculo.observacaoFiscal}</p> : null}
       {veiculo.notas && !compraAPronto ? <p className={styles.cardNota}>{veiculo.notas}</p> : null}
-
-      {pendentes.map((item) => (
-        <div key={item.id} className={styles.recuperarBox}>
-          <div>
-            <p className={styles.veiculoValor}>{formatCurrency(item.valor)} <span>IVA a recuperar</span></p>
-            <p className={styles.veiculoMeta}>
-              Previsão {formatYearMonth(item.previsaoMes)} · Pendente — ainda não foi recebido
-            </p>
-            {item.observacao ? <p className={styles.cardNota}>{item.observacao}</p> : null}
-          </div>
-          {onMarcarRecuperado ? (
-            <Button size="sm" onClick={() => onMarcarRecuperado(item)}>
-              Marcar recebido
-            </Button>
-          ) : null}
-        </div>
-      ))}
 
       <div className={styles.veiculoActions}>
         <Button size="sm" onClick={onCombustivel}>Abastecimento</Button>
