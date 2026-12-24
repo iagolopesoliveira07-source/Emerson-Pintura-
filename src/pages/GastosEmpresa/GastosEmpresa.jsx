@@ -694,6 +694,7 @@ export default function GastosEmpresa({
     {
       key: 'data',
       label: 'Data',
+      nowrap: true,
       render: (row) => formatDate(row.data),
     },
     {
@@ -730,6 +731,7 @@ export default function GastosEmpresa({
       key: 'valor',
       label: 'Valor',
       align: 'right',
+      nowrap: true,
       render: (row) => (
         <div className={styles.valorCell}>
           <strong>{formatCurrency(getGastoEmpresaValor(row))}</strong>
@@ -742,6 +744,7 @@ export default function GastosEmpresa({
     {
       key: 'vencimento',
       label: 'Vencimento',
+      nowrap: true,
       render: (row) => (row.dataVencimento ? formatDate(row.dataVencimento) : '—'),
     },
     {
@@ -759,6 +762,7 @@ export default function GastosEmpresa({
     {
       key: 'tipo',
       label: 'Tipo',
+      nowrap: true,
       render: (row) => (row.tipo === 'recorrente' ? 'Recorrente' : 'Único'),
     },
     {

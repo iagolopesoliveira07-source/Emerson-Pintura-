@@ -52,7 +52,7 @@ export default function CombustivelSecao({
       <div className={shared.tableScroll}>
         <Table
           columns={[
-            { key: 'data', label: 'Data', render: (row) => (row.data ? formatDate(row.data) : '—') },
+            { key: 'data', label: 'Data', nowrap: true, render: (row) => (row.data ? formatDate(row.data) : '—') },
             {
               key: 'descricao',
               label: 'Descrição',
@@ -68,6 +68,7 @@ export default function CombustivelSecao({
               key: 'valor',
               label: 'Valor',
               align: 'right',
+              nowrap: true,
               render: (row) => formatCurrency(getGastoEmpresaValor(row)),
             },
             {
