@@ -86,6 +86,7 @@ export default function GastoEmpresaFormModal({
   mode = 'create',
   gasto = null,
   defaults = {},
+  title: titleOverride,
   onSubmit,
   onDistribuir,
   onDelete,
@@ -113,13 +114,14 @@ export default function GastoEmpresaFormModal({
 
   const isEdit = mode === 'edit';
   const isNotaCreditoForm = form.tipoDocumento === TIPO_DOCUMENTO.NOTA_CREDITO;
-  const title = isEdit
-    ? isNotaCreditoForm
-      ? 'Editar nota de crédito'
-      : 'Editar gasto da empresa'
-    : isNotaCreditoForm
-      ? 'Adicionar nota de crédito'
-      : 'Adicionar gasto';
+  const title = titleOverride
+    || (isEdit
+      ? isNotaCreditoForm
+        ? 'Editar nota de crédito'
+        : 'Editar gasto da empresa'
+      : isNotaCreditoForm
+        ? 'Adicionar nota de crédito'
+        : 'Adicionar gasto');
   const submitLabel = isEdit ? 'Salvar alterações' : 'Guardar';
   const gruposCategoria = getGruposParaSelect(gastosEmpresaCategorias, {
     apenasAtivas: true,
@@ -555,7 +557,13 @@ export default function GastoEmpresaFormModal({
       }
     >
       <Select name="veiculoId" value={form.veiculoId} onChange={handleChange}>
-        <option value="">{layout.veiculoGeral ? 'Geral / Por conferir' : 'Nenhum'}</option>
+        <option value="">
+          {tipoRapido === 'combustivel' || tipoRapido === 'carregamento'
+            ? 'Geral'
+            : layout.veiculoGeral
+              ? 'Geral / Por conferir'
+              : 'Nenhum'}
+        </option>
         {veiculosAtivos.map((veiculo) => (
           <option key={veiculo.id} value={veiculo.id}>
             {veiculo.nome}

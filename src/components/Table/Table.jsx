@@ -41,7 +41,12 @@ export default function Table({ columns, data, onRowClick, emptyMessage = 'Sem r
               {columns.map((col) => (
                 <td
                   key={col.key}
-                  className={col.align === 'right' ? styles.alignRight : ''}
+                  className={[
+                    col.align === 'right' ? styles.alignRight : '',
+                    col.nowrap ? styles.nowrap : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
                 >
                   {col.render ? col.render(row) : row[col.key]}
                 </td>

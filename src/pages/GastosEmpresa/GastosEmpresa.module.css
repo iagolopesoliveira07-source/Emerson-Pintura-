@@ -14,6 +14,18 @@
   border-radius: var(--radius-md);
 }
 
+.resumoCardMes {
+  grid-column: span 2;
+  min-width: min(100%, 13.5rem);
+}
+
+.resumoCard input[type='month'] {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+
 .resumoCard span {
   font-size: 0.6875rem;
   font-weight: 500;
@@ -570,11 +582,15 @@
 
 .veiculoLancamento {
   display: grid;
-  grid-template-columns: 5.1rem minmax(0, 1fr) auto;
+  grid-template-columns: 5.6rem minmax(0, 1fr) auto;
   gap: 0.35rem;
   align-items: baseline;
   font-size: 0.75rem;
   line-height: 1.3;
+}
+
+.veiculoLancamento > span:first-child {
+  white-space: nowrap;
 }
 
 .veiculoLancamento span:nth-child(2) {

@@ -13,7 +13,6 @@ import Funcionarios from './pages/Funcionarios/Funcionarios';
 import FuncionarioDetalhes from './pages/Funcionarios/FuncionarioDetalhes';
 import Diarias from './pages/Diarias/Diarias';
 import Gastos from './pages/Gastos/Gastos';
-import GastosEmpresa from './pages/GastosEmpresa/GastosEmpresa';
 import Iva from './pages/Iva/Iva';
 import Pagamentos from './pages/Pagamentos/Pagamentos';
 import Devedores from './pages/Devedores/Devedores';
@@ -55,7 +54,7 @@ export default function App() {
               <Route path="adiantamentos" element={<Navigate to="/funcionarios" replace />} />
               <Route path="emprestimos" element={<Navigate to="/funcionarios" replace />} />
               <Route path="gastos" element={<Gastos />} />
-              <Route path="gastos-empresa" element={<GastosEmpresa />} />
+              <Route path="gastos-empresa" element={<Navigate to="/gastos?area=mais" replace />} />
               <Route path="iva" element={<Iva />} />
               <Route path="pagamentos" element={<Pagamentos />} />
               <Route path="devedores" element={<Devedores />} />

@@ -13,7 +13,7 @@ const PAGE_TITLES = {
   '/diarias': 'Diárias',
   '/adiantamentos': 'Valores para acerto',
   '/emprestimos': 'Valores para acerto',
-  '/gastos-empresa': 'Gastos da Empresa',
+  '/gastos-empresa': 'Gastos',
   '/gastos': 'Gastos',
   '/iva': 'Controle de IVA',
   '/pagamentos': 'Pagamentos',

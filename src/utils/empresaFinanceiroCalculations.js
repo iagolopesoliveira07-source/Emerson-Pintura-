@@ -159,6 +159,8 @@ export function createDespesaProgramada(input = {}) {
     funcionarioNome: input.funcionarioNome || '',
     observacao: String(input.observacao || '').trim(),
     ativo: input.ativo !== false,
+    favoritoMes: input.favoritoMes === true,
+    valorVariavel: input.valorVariavel === true,
     createdAt: input.createdAt || new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -261,6 +263,18 @@ export function isViaVerdeGeralSemLinhas(gasto) {
   return true;
 }
 
+/** Combustível ou carregamento sem carrinha. Reparte-se como a Via Verde geral. */
+export function isCombustivelGeral(gasto) {
+  if (!gasto) return false;
+  if (!isCategoriaCombustivel(gasto.categoria) && !isCategoriaCarregamento(gasto.categoria)) return false;
+  if (gasto.veiculoId || String(gasto.veiculo || '').trim()) return false;
+  return true;
+}
+
+export function isGastoGeralRepartido(gasto) {
+  return isViaVerdeGeralSemLinhas(gasto) || isCombustivelGeral(gasto);
+}
+
 export function rangeDoMes(yearMonth) {
   const [year, month] = String(yearMonth || '').split('-').map(Number);
   if (!year || !month) return { inicio: null, fim: null };
@@ -322,12 +336,12 @@ export function getValorGastoNoVeiculo(gasto, veiculo) {
 
 /**
  * Valor que a aba Veículos conta neste veículo.
- * Linhas de distribuição ganham à carrinha ligada. Via Verde sem carrinha
- * reparte o valor assinado em partes iguais pelas carrinhas activas, uma vez.
+ * Linhas de distribuição ganham à carrinha ligada. Via Verde ou combustível
+ * sem carrinha reparte o valor assinado em partes iguais pelas carrinhas activas, uma vez.
  */
 export function valorContadoNoVeiculo(gasto, veiculo, veiculos = []) {
   if (!gasto || !veiculo) return 0;
-  if (isViaVerdeGeralSemLinhas(gasto)) {
+  if (isGastoGeralRepartido(gasto)) {
     const activos = veiculosActivos(veiculos);
     if (!activos.some((item) => item.id === veiculo.id)) return 0;
     return repartirValorIgual(getGastoEmpresaValor(gasto), activos).get(veiculo.id) || 0;
@@ -450,8 +464,9 @@ export function summarizeVeiculoCustos(veiculo, gastos = [], programadas = [], y
     const valor = getValorGastoNoVeiculo(gasto, veiculo);
     const natureza = getNaturezaGasto(gasto);
     if (isCategoriaViaVerde(gasto.categoria)) buckets.viaVerde = roundMoney(buckets.viaVerde + valor);
-    else if (isCategoriaCombustivel(gasto.categoria)) buckets.combustivel = roundMoney(buckets.combustivel + valor);
-    else if (isCategoriaManutencao(gasto.categoria)) buckets.manutencao = roundMoney(buckets.manutencao + valor);
+    else if (isCategoriaCombustivel(gasto.categoria) || isCategoriaCarregamento(gasto.categoria)) {
+      buckets.combustivel = roundMoney(buckets.combustivel + valor);
+    } else if (isCategoriaManutencao(gasto.categoria)) buckets.manutencao = roundMoney(buckets.manutencao + valor);
     else if (natureza === DESPESA_NATUREZA.PRESTACAO) buckets.prestacoes = roundMoney(buckets.prestacoes + valor);
     else if (natureza === DESPESA_NATUREZA.SEGURO) buckets.seguros = roundMoney(buckets.seguros + valor);
     else buckets.outros = roundMoney(buckets.outros + valor);
@@ -459,8 +474,9 @@ export function summarizeVeiculoCustos(veiculo, gastos = [], programadas = [], y
     const data = gasto.dataPagamento || gasto.data || '';
     if (yearMonth && String(data).startsWith(yearMonth)) {
       if (isCategoriaViaVerde(gasto.categoria)) mes.viaVerde = roundMoney(mes.viaVerde + valor);
-      else if (isCategoriaCombustivel(gasto.categoria)) mes.combustivel = roundMoney(mes.combustivel + valor);
-      else if (isCategoriaManutencao(gasto.categoria)) mes.manutencao = roundMoney(mes.manutencao + valor);
+      else if (isCategoriaCombustivel(gasto.categoria) || isCategoriaCarregamento(gasto.categoria)) {
+        mes.combustivel = roundMoney(mes.combustivel + valor);
+      } else if (isCategoriaManutencao(gasto.categoria)) mes.manutencao = roundMoney(mes.manutencao + valor);
     }
   });
 
@@ -558,13 +574,15 @@ export function summarizeVeiculosNoPeriodo(veiculos = [], gastos = [], programad
     const custos = summarizeVeiculoCustos(veiculo, noPeriodo, programadas, '');
     const historicoIds = new Set((custos.historico || []).map((item) => item?.id));
     let viaVerdeExtra = 0;
+    let combustivelExtra = 0;
     const extraHistorico = [];
 
     efectivos.forEach((gasto) => {
-      if (!isViaVerdeGeralSemLinhas(gasto)) return;
+      if (!isGastoGeralRepartido(gasto)) return;
       const quota = valorContadoNoVeiculo(gasto, veiculo, activos);
       if (!quota) return;
-      viaVerdeExtra = roundMoney(viaVerdeExtra + quota);
+      if (isViaVerdeGeralSemLinhas(gasto)) viaVerdeExtra = roundMoney(viaVerdeExtra + quota);
+      else combustivelExtra = roundMoney(combustivelExtra + quota);
       if (!historicoIds.has(gasto.id)) extraHistorico.push(gasto);
     });
 
@@ -579,8 +597,9 @@ export function summarizeVeiculosNoPeriodo(veiculos = [], gastos = [], programad
     });
 
     const viaVerde = roundMoney(custos.viaVerde + viaVerdeExtra);
+    const combustivel = roundMoney(custos.combustivel + combustivelExtra);
     let seguros = custos.seguros;
-    let total = roundMoney(custos.total + viaVerdeExtra);
+    let total = roundMoney(custos.total + viaVerdeExtra + combustivelExtra);
     const seguroMensal = mesUnicoDoPeriodo(range) ? getSeguroEquivalenteMensal(custos.seguroProgramado) : null;
     if (seguroMensal != null) {
       const seguroLancado = custos.seguros || 0;
@@ -594,6 +613,7 @@ export function summarizeVeiculosNoPeriodo(veiculos = [], gastos = [], programad
       veiculo,
       custos: {
         ...custos,
+        combustivel,
         viaVerde,
         seguros,
         total,

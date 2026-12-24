@@ -220,6 +220,17 @@ export function formToGastoEmpresaPayload(form, { serieId = null, existing = nul
   if (viaVerde) base.viaVerde = viaVerde;
   else if (existing?.viaVerde && isCategoriaViaVerde(form.categoria)) base.viaVerde = existing.viaVerde;
 
+  const combustivelOuCarga =
+    isCategoriaCombustivel(form.categoria) ||
+    String(form.categoria || '').toLowerCase().includes('carregamento');
+  if (combustivelOuCarga) {
+    base.combustivelModo = form.veiculoId ? 'veiculo' : 'geral';
+    if (!form.veiculoId) {
+      base.veiculoId = null;
+      base.veiculo = '';
+    }
+  }
+
   if (form.temIva !== 'sim') {
     return { ...base, ...emptyIvaPersistFields(), ...iva, ...persistTipoDocumentoFields(form) };
   }
@@ -318,10 +329,7 @@ export function validateGastoEmpresaForm(form) {
     }
   }
 
-  const precisaVeiculo =
-    isCategoriaCombustivel(form.categoria) ||
-    isCategoriaManutencao(form.categoria) ||
-    String(form.categoria || '').toLowerCase().includes('carregamento');
+  const precisaVeiculo = isCategoriaManutencao(form.categoria);
   if (precisaVeiculo && !form.veiculoId) {
     errors.veiculoId = 'Indique o veículo.';
   }
